@@ -1,0 +1,90 @@
+import { useMemo } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { ageDays } from '../components/format'
+import { CATEGORIES, NEIGHBORHOODS, PRIORITY, SLA_DAYS, STATUS, STATUS_FLOW, TEAMS } from '../data/constants'
+import type { CategoryId, Priority, Request } from '../data/types'
+
+export const PERIODS = [
+  { id: '7', label: 'Últimos 7 dias' },
+  { id: '30', label: 'Últimos 30 dias' },
+  { id: '90', label: 'Últimos 90 dias' },
+  { id: 'all', label: 'Todo o período' },
+]
+
+const KEYS = ['q', 'status', 'cat', 'bairro', 'prio', 'periodo', 'resp', 'atraso'] as const
+type Key = (typeof KEYS)[number]
+
+/** Não resolvida e fora do prazo da sua prioridade. */
+export function isLate(r: Request) {
+  return r.status !== 'resolvida' && ageDays(r.createdAt) > SLA_DAYS[r.priority]
+}
+
+const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+
+/** Filtros guardados na URL, para poder compartilhar ou voltar sem perder a seleção. */
+export function useFilters() {
+  const [params, setParams] = useSearchParams()
+  const get = (k: Key) => params.get(k) ?? ''
+  const set = (k: Key, v: string) => {
+    const next = new URLSearchParams(params)
+    if (v) next.set(k, v)
+    else next.delete(k)
+    next.delete('page')
+    setParams(next, { replace: true })
+  }
+  const clear = () => setParams(new URLSearchParams(), { replace: true })
+  const active = KEYS.some((k) => params.get(k))
+  return { get, set, clear, active, params, setParams }
+}
+
+export function applyFilters(list: Request[], get: (k: Key) => string) {
+  const q = norm(get('q'))
+  const period = get('periodo')
+  const since = period && period !== 'all' ? Date.now() - Number(period) * 86_400_000 : 0
+  return list.filter(
+    (r) =>
+      (!q || norm(`${r.id} ${r.title} ${r.description} ${r.address} ${r.neighborhood}`).includes(q)) &&
+      (!get('status') || r.status === get('status')) &&
+      (!get('cat') || r.category === get('cat')) &&
+      (!get('bairro') || r.neighborhood === get('bairro')) &&
+      (!get('prio') || r.priority === get('prio')) &&
+      (!get('resp') || (get('resp') === '-' ? !r.responsible : r.responsible === get('resp'))) &&
+      (!get('atraso') || isLate(r)) &&
+      (!since || new Date(r.createdAt).getTime() >= since),
+  )
+}
+
+export function useFiltered(list: Request[]) {
+  const f = useFilters()
+  const filtered = useMemo(() => applyFilters(list, f.get), [list, f.params]) // eslint-disable-line react-hooks/exhaustive-deps
+  return { ...f, filtered }
+}
+
+function Select({ value, onChange, label, options, wide }: { value: string; onChange: (v: string) => void; label: string; options: { id: string; label: string }[]; wide?: boolean }) {
+  return (
+    <label className={`select ${wide ? 'wide' : ''} ${value ? 'has-value' : ''}`}>
+      <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>
+        <option value="">{label}</option>
+        {options.map((o) => (
+          <option key={o.id} value={o.id}>{o.label}</option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+export function FilterBar({ withSearch, withResponsible, wideCategory }: { withSearch?: boolean; withResponsible?: boolean; wideCategory?: boolean }) {
+  const { get, set } = useFilters()
+  return (
+    <div className="filter-bar">
+      {withSearch && <input className="filter-search" placeholder="Buscar protocolo ou descrição" value={get('q')} onChange={(e) => set('q', e.target.value)} />}
+      {!withSearch && <Select wide={wideCategory} label="Categoria" value={get('cat')} onChange={(v) => set('cat', v)} options={(Object.keys(CATEGORIES) as CategoryId[]).map((c) => ({ id: c, label: CATEGORIES[c].area }))} />}
+      <Select label="Status" value={get('status')} onChange={(v) => set('status', v)} options={STATUS_FLOW.map((s) => ({ id: s, label: STATUS[s].label }))} />
+      {withSearch && <Select label="Categoria" value={get('cat')} onChange={(v) => set('cat', v)} options={(Object.keys(CATEGORIES) as CategoryId[]).map((c) => ({ id: c, label: CATEGORIES[c].area }))} />}
+      <Select label="Bairro" value={get('bairro')} onChange={(v) => set('bairro', v)} options={NEIGHBORHOODS.map((n) => ({ id: n, label: n }))} />
+      <Select label="Prioridade" value={get('prio')} onChange={(v) => set('prio', v)} options={(Object.keys(PRIORITY) as Priority[]).map((p) => ({ id: p, label: PRIORITY[p].label }))} />
+      <Select label="Período" value={get('periodo')} onChange={(v) => set('periodo', v)} options={PERIODS} />
+      {withResponsible && <Select label="Responsável" value={get('resp')} onChange={(v) => set('resp', v)} options={[{ id: '-', label: 'Sem responsável' }, ...TEAMS.map((t) => ({ id: t, label: t }))]} />}
+    </div>
+  )
+}
