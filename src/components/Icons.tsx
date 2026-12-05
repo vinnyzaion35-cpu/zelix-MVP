@@ -72,6 +72,8 @@ export const IconPulse = make(<path d="M3 12h4l3-7 4 14 3-7h4" />)
 export const IconRefresh = make(<><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8" /><path d="M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16" /><path d="M20 20v-4h-4" /></>)
 export const IconImage = make(<><rect x="3.5" y="4.5" width="17" height="15" rx="2" /><circle cx="9" cy="10" r="1.8" /><path d="m20.5 16-5-5-8.5 8.5" /></>)
 export const IconFlip = make(<><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2" /><path d="M20 4v4h-4M4 20v-4h4" /></>)
+export const IconMic = make(<><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" /></>)
+export const IconStop = make(<rect x="6.5" y="6.5" width="11" height="11" rx="2.5" />)
 
 /* Ícones de categoria (traço mais grosso, estilo das telas de "Nova denúncia") */
 export const CategoryIcon = ({ id, size = 40 }: { id: CategoryId; size?: number }) => {

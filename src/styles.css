@@ -1854,3 +1854,22 @@ button.menu-item { width: 100%; background: #fff; font: inherit; font-weight: 60
 .home-head-actions .chip-loc { margin-right: 2px; }
 @media (max-width: 360px) { .home-head-actions .chip-loc { display: none; } }
 @media (min-width: 1024px) { .home-logo { display: none; } }
+
+/* ---------- Falar em vez de escrever ---------- */
+.voice { margin-top: 10px; }
+.voice-btn { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1.5px solid #cfdaf3; background: #f4f8ff; color: var(--ink, #14181f); font: inherit; text-align: left; cursor: pointer; transition: background .15s, border-color .15s; }
+.voice-btn:hover { border-color: var(--blue); }
+.voice-btn > svg { flex: none; width: 44px; height: 44px; padding: 10px; border-radius: 50%; background: var(--blue); color: #fff; }
+.voice-btn > span { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.voice-btn strong { font-size: 15px; font-weight: 800; }
+.voice-btn small { font-size: 12.5px; color: #5b6475; }
+.voice.on .voice-btn { background: #fff1f1; border-color: #f3b4b4; }
+.voice.on .voice-btn > svg { background: #e03131; animation: voice-pulse 1.4s ease-out infinite; }
+@keyframes voice-pulse { 0% { box-shadow: 0 0 0 0 rgba(224, 49, 49, .45); } 100% { box-shadow: 0 0 0 14px rgba(224, 49, 49, 0); } }
+.voice-wave { display: flex; align-items: center; gap: 3px; height: 22px; flex: none; }
+.voice-wave b { width: 4px; height: 100%; border-radius: 2px; background: #e03131; animation: voice-bar .9s ease-in-out infinite; }
+.voice-wave b:nth-child(2) { animation-delay: .15s; } .voice-wave b:nth-child(3) { animation-delay: .3s; } .voice-wave b:nth-child(4) { animation-delay: .45s; }
+@keyframes voice-bar { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+.voice-live { margin: 6px 4px 0; min-height: 0; font-size: 14px; color: #5b6475; font-style: italic; }
+.voice-live:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .voice.on .voice-btn > svg, .voice-wave b { animation: none; } }

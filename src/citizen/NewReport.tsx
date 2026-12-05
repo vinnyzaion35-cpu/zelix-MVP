@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import CameraCapture from '../components/CameraCapture'
 import MapView from '../components/MapView'
+import VoiceInput from '../components/VoiceInput'
 import { compressImage } from '../components/format'
 import { CategoryIcon, IconArrowLeft, IconCamera, IconCheck, IconImage, IconPin, IconTarget, IconX } from '../components/Icons'
 import { CATEGORIES, CITY, NEIGHBORHOODS } from '../data/constants'
@@ -345,6 +346,7 @@ export default function NewReport() {
               <textarea placeholder="Ex.: Buraco grande em frente ao número 120, perto da escola. Está aumentando com a chuva." aria-label="Descrição do problema" maxLength={MAX_DESC} value={desc} onChange={(e) => setDesc(e.target.value)} rows={7} />
               <small>{desc.length}/{MAX_DESC}</small>
             </div>
+            <VoiceInput value={desc} onChange={setDesc} max={MAX_DESC} onError={setError} />
             <h3 className="wizard-h3">Fotos <span className="muted">(opcional, até {MAX_PHOTOS})</span></h3>
             {photos.length < MAX_PHOTOS && (
               <div className="photo-actions">
