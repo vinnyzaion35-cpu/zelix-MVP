@@ -4,7 +4,7 @@ import { compressImage, relative } from '../components/format'
 import { IconArrowLeft, IconArrowRight, IconChat, IconGear, IconHeart, IconLock, IconLogout, IconMedal, IconPencil } from '../components/Icons'
 import { Avatar, EmptyState } from '../components/ui'
 import { CITY } from '../data/constants'
-import { changePassword, logoutCitizen, reportError, updateCitizen, useCitizen, useRequests } from '../data/store'
+import { changePassword, logoutCitizen, reportError, updateCitizen, useCitizen, useRequests, ApiError } from '../data/store'
 import { RequestCard } from './History'
 
 export default function Profile() {
@@ -179,7 +179,7 @@ function PasswordForm() {
           setConfirmPwd('')
           setMsg({ ok: true, text: 'Senha alterada. Os outros aparelhos foram desconectados.' })
         } catch (err) {
-          setMsg({ ok: false, text: err instanceof Error ? err.message : 'Não foi possível alterar a senha.' })
+          setMsg({ ok: false, text: err instanceof ApiError ? err.message : 'Não foi possível alterar a senha.' })
         } finally {
           setBusy(false)
         }

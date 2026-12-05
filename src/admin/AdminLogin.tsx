@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Field, safeFrom } from '../citizen/Login'
 import { AuthLayout } from '../components/AuthLayout'
 import { IconEye, IconEyeOff, IconLock, IconMail } from '../components/Icons'
-import { loginAdmin, useAdmin, useAuthLoaded } from '../data/store'
+import { loginAdmin, useAdmin, useAuthLoaded, ApiError } from '../data/store'
 
 export default function AdminLogin() {
   const navigate = useNavigate()
@@ -30,7 +30,7 @@ export default function AdminLogin() {
       setPwd('')
       navigate(from, { replace: true })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível entrar.')
+      setError(err instanceof ApiError ? err.message : 'Não foi possível entrar.')
     } finally {
       setBusy(false)
     }

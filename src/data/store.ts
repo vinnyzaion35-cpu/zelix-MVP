@@ -119,7 +119,7 @@ async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
 /** Mostra o erro de uma ação rápida (curtir, apoiar...). */
 export function reportError(e: unknown) {
   if (e instanceof ApiError && e.status === 401) return
-  alert(e instanceof Error ? e.message : 'Algo deu errado.')
+  alert(e instanceof ApiError ? e.message : 'Algo deu errado.')
 }
 
 /* ---------------- Fotos (bucket privado, links temporários) ---------------- */
@@ -146,11 +146,18 @@ async function withUrls(list: Request[]): Promise<Request[]> {
 
 async function uploadPhoto(dataUrl: string, folder: 'requests' | 'resolutions' | 'avatars') {
   if (!/^data:image\/jpeg;base64,/.test(dataUrl)) throw new ApiError(400, 'Formato de imagem não suportado.')
-  const blob = await (await fetch(dataUrl)).blob()
+  // Converte sem fetch(): a política de segurança (CSP) do site bloqueia fetch de "data:".
+  const bin = atob(dataUrl.slice(dataUrl.indexOf(',') + 1))
+  const bytes = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+  const blob = new Blob([bytes], { type: 'image/jpeg' })
   if (blob.size > 3 * 1024 * 1024) throw new ApiError(400, 'Cada foto pode ter no máximo 3 MB.')
   const id = crypto.randomUUID()
   const path = folder === 'avatars' ? `avatars/${state.me!.id}/${id}.jpg` : `${folder}/${id}.jpg`
-  const { error } = await supabase.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', upsert: false, cacheControl: '3600' })
+  const { error } = await supabase.storage
+    .from('photos')
+    .upload(path, blob, { contentType: 'image/jpeg', upsert: false, cacheControl: '3600' })
+    .catch(() => ({ error: new Error('network') }))
   if (error) throw new ApiError(400, 'Não foi possível enviar a foto. Tente novamente.')
   return path
 }

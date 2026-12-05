@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AuthLayout } from '../components/AuthLayout'
 import { IconEye, IconEyeOff, IconLock, IconMail, IconUser } from '../components/Icons'
-import { loginCitizen, registerCitizen, requestPasswordReset, setNewPassword, useCitizen, useRecovery } from '../data/store'
+import { loginCitizen, registerCitizen, requestPasswordReset, setNewPassword, useCitizen, useRecovery, ApiError } from '../data/store'
 
 /** Só aceita redirecionar para telas do próprio app. */
 export function safeFrom(v: unknown, prefix: string) {
@@ -40,7 +40,7 @@ export default function Login({ mode = 'login' }: { mode?: 'login' | 'register' 
       setPwd('')
       navigate(from, { replace: true })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível entrar.')
+      setError(err instanceof ApiError ? err.message : 'Não foi possível entrar.')
     } finally {
       setBusy(false)
     }
@@ -164,7 +164,7 @@ export function ForgotPassword() {
             await requestPasswordReset(email.trim())
             setSent(true)
           } catch (err) {
-            setError(err instanceof Error ? err.message : 'Não foi possível enviar.')
+            setError(err instanceof ApiError ? err.message : 'Não foi possível enviar.')
           } finally {
             setBusy(false)
           }
@@ -212,7 +212,7 @@ export function NewPassword() {
             await setNewPassword(pwd)
             navigate('/app', { replace: true })
           } catch (err) {
-            setError(err instanceof Error ? err.message : 'Não foi possível salvar.')
+            setError(err instanceof ApiError ? err.message : 'Não foi possível salvar.')
           } finally {
             setBusy(false)
           }

@@ -4,7 +4,7 @@ import { compressImage, fmtDateFull, fmtDateTime } from '../components/format'
 import { IconArrowLeft, IconCalendar, IconCamera, IconCheck, IconInfo, IconX } from '../components/Icons'
 import { EmptyState, Photo, PriorityBadge, StatusBadge } from '../components/ui'
 import { CATEGORIES, PRIORITY, STATUS, STATUS_FLOW, STEP_LABELS, TEAMS } from '../data/constants'
-import { addUpdate, assignResponsible, forward, resolve, setPriority, setStatus, useAdminRequest, useLoaded } from '../data/store'
+import { addUpdate, assignResponsible, forward, resolve, setPriority, setStatus, useAdminRequest, useLoaded, ApiError } from '../data/store'
 import type { Priority, Status } from '../data/types'
 
 type Action = 'atribuir' | 'prioridade' | 'status' | 'atualizacao' | 'encaminhar' | 'resolucao'
@@ -58,7 +58,7 @@ export default function RequestDetail() {
       setAction(null)
       flash(msg)
     } catch (e) {
-      flash(e instanceof Error ? e.message : 'Não foi possível salvar.')
+      flash(e instanceof ApiError ? e.message : 'Não foi possível salvar.')
     } finally {
       setBusy(false)
     }

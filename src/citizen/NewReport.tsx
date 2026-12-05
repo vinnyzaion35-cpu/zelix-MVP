@@ -4,7 +4,7 @@ import MapView from '../components/MapView'
 import { compressImage } from '../components/format'
 import { CategoryIcon, IconArrowLeft, IconCamera, IconCheck, IconPin, IconTarget, IconX } from '../components/Icons'
 import { CATEGORIES, CITY, NEIGHBORHOODS } from '../data/constants'
-import { createRequest } from '../data/store'
+import { createRequest, ApiError } from '../data/store'
 import type { CategoryId } from '../data/types'
 
 const MAX_DESC = 400
@@ -109,7 +109,7 @@ export default function NewReport() {
         const req = await createRequest({ category: category!, description: desc.trim(), address: address.trim(), neighborhood: hood, lat: point![0], lng: point![1], photos })
         setDone(req.id)
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Não foi possível enviar. Tente novamente.')
+        setError(e instanceof ApiError ? e.message : 'Não foi possível enviar. Tente novamente.')
       } finally {
         setSending(false)
       }
