@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import MapView from '../components/MapView'
 import { compressImage } from '../components/format'
@@ -13,19 +13,25 @@ const MAX_PHOTOS = 3
 /** Busca o endereço de um ponto no OpenStreetMap (Nominatim). Falha em silêncio quando offline. */
 async function reverseGeocode(lat: number, lng: number) {
   try {
-    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`, {
+    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat.toFixed(6)}&lon=${lng.toFixed(6)}&zoom=18&addressdetails=1`, {
       headers: { 'Accept-Language': 'pt-BR' },
     })
     if (!res.ok) return null
     const j = await res.json()
     const a = j.address ?? {}
-    const street = [a.road, a.house_number].filter(Boolean).join(', ')
-    const hood = a.suburb || a.neighbourhood || a.quarter || ''
+    const road = a.road || a.pedestrian || a.footway || a.residential || a.square || a.path || ''
+    const street = [road, a.house_number].filter(Boolean).join(', ')
+    const hood = a.suburb || a.neighbourhood || a.quarter || a.city_district || ''
     return { street, hood }
   } catch {
     return null
   }
 }
+
+/** Precisão (em metros) considerada boa o bastante para parar de refinar o GPS. */
+const GOOD_ACCURACY = 15
+/** Tempo máximo refinando a posição antes de ficar com a melhor leitura obtida. */
+const LOCATE_MS = 12000
 
 function Steps({ step }: { step: number }) {
   return (
@@ -46,6 +52,10 @@ export default function NewReport() {
   const [hood, setHood] = useState('')
   const [point, setPoint] = useState<[number, number] | null>(null)
   const [locating, setLocating] = useState(false)
+  const [accuracy, setAccuracy] = useState<number | null>(null)
+  const [flyTarget, setFlyTarget] = useState<[number, number] | undefined>()
+  const watchRef = useRef<number | null>(null)
+  const geoSeq = useRef(0)
   const [category, setCategory] = useState<CategoryId | null>(null)
   const [desc, setDesc] = useState('')
   const [photos, setPhotos] = useState<string[]>([])
@@ -54,31 +64,87 @@ export default function NewReport() {
   const [sending, setSending] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  const pick = async (lat: number, lng: number) => {
+  const stopWatch = () => {
+    if (watchRef.current != null) navigator.geolocation.clearWatch(watchRef.current)
+    watchRef.current = null
+  }
+  useEffect(() => stopWatch, [])
+
+  /** Define o ponto e busca o endereço; respostas antigas do geocoder são descartadas. */
+  const setPointAndAddress = async (lat: number, lng: number) => {
     setPoint([lat, lng])
+    const seq = ++geoSeq.current
     const r = await reverseGeocode(lat, lng)
-    if (r?.street) setAddress(r.street.slice(0, 160))
-    if (r?.hood) {
+    if (seq !== geoSeq.current || !r) return
+    if (r.street) setAddress(r.street.slice(0, 160))
+    if (r.hood) {
       const match = NEIGHBORHOODS.find((n) => n.toLowerCase() === r.hood.toLowerCase())
       setHood((match ?? r.hood).slice(0, 80))
     }
   }
 
+  /** Toque no mapa ou pino arrastado: o ponto passa a ser exato (escolhido pela pessoa). */
+  const pick = (lat: number, lng: number) => {
+    stopWatch()
+    setLocating(false)
+    setAccuracy(null)
+    setPointAndAddress(lat, lng)
+  }
+
+  /**
+   * GPS em alta precisão: a primeira leitura costuma vir de Wi-Fi/antena (centenas de metros).
+   * Acompanhamos as leituras por alguns segundos e ficamos com a mais precisa,
+   * parando assim que o erro estimado fica abaixo de GOOD_ACCURACY.
+   */
   const useMyLocation = () => {
     if (!navigator.geolocation) return setError('Seu navegador não permite obter a localização.')
+    stopWatch()
+    setError('')
     setLocating(true)
-    navigator.geolocation.getCurrentPosition(
+    let best: GeolocationPosition | null = null
+    const finish = () => {
+      stopWatch()
+      setLocating(false)
+      if (best) setPointAndAddress(best.coords.latitude, best.coords.longitude)
+    }
+    const timer = window.setTimeout(() => {
+      if (!best) setError('Não foi possível obter sua localização. Toque no mapa para marcar o local.')
+      finish()
+    }, LOCATE_MS)
+    watchRef.current = navigator.geolocation.watchPosition(
       (pos) => {
-        setLocating(false)
-        pick(pos.coords.latitude, pos.coords.longitude)
+        if (best && pos.coords.accuracy >= best.coords.accuracy) return
+        best = pos
+        const ll: [number, number] = [pos.coords.latitude, pos.coords.longitude]
+        setPoint(ll)
+        setFlyTarget(ll)
+        setAccuracy(Math.round(pos.coords.accuracy))
+        if (pos.coords.accuracy <= GOOD_ACCURACY) {
+          window.clearTimeout(timer)
+          finish()
+        }
       },
-      () => {
+      (err) => {
+        window.clearTimeout(timer)
+        stopWatch()
         setLocating(false)
-        setError('Não foi possível obter sua localização. Toque no mapa para marcar o local.')
+        setError(
+          err.code === err.PERMISSION_DENIED
+            ? 'Permita o acesso à localização no navegador ou toque no mapa para marcar o local.'
+            : 'Não foi possível obter sua localização. Toque no mapa para marcar o local.',
+        )
       },
-      { enableHighAccuracy: true, timeout: 10000 },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: LOCATE_MS },
     )
   }
+
+  // Já começa a localizar ao abrir a etapa 1 (uma vez só).
+  const autoLocated = useRef(false)
+  useEffect(() => {
+    if (autoLocated.current || point) return
+    autoLocated.current = true
+    useMyLocation()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const addPhotos = async (files: FileList | null) => {
     if (!files) return
@@ -170,18 +236,29 @@ export default function NewReport() {
               <div className="input-soft as-label">
                 <IconPin size={18} /> Defina o local no mapa
                 <button type="button" className="link small push" onClick={useMyLocation} disabled={locating}>
-                  <IconTarget size={16} /> {locating ? 'Localizando…' : 'Usar minha localização'}
+                  <IconTarget size={16} /> {locating ? 'Localizando…' : point && accuracy != null ? 'Tentar de novo' : 'Usar minha localização'}
                 </button>
               </div>
             </div>
             <div className="wizard-map">
-              <MapView picked={point} onPick={pick} flyTo={point ?? undefined} zoom={CITY.zoom} />
+              <MapView picked={point} onPick={pick} flyTo={flyTarget} accuracy={accuracy} zoom={CITY.zoom} />
             </div>
             <div className="selected-loc">
               <strong>Local selecionado</strong>
               <small className="muted">
                 {point ? `${address || 'Ponto marcado no mapa'}${hood ? ' - ' + hood : ''}` : 'Toque no mapa para marcar o ponto exato'}
               </small>
+              {point && (
+                <small className={`loc-accuracy ${accuracy != null && accuracy > 50 ? 'warn' : ''}`}>
+                  {locating
+                    ? `Melhorando a precisão… (±${accuracy ?? '–'} m)`
+                    : accuracy == null
+                      ? 'Ponto ajustado por você. Arraste o pino para corrigir, se precisar.'
+                      : accuracy > 50
+                        ? `Precisão baixa (±${accuracy} m). Arraste o pino ou toque no local exato.`
+                        : `Precisão de ±${accuracy} m. Arraste o pino para ajustar.`}
+                </small>
+              )}
             </div>
           </>
         )}

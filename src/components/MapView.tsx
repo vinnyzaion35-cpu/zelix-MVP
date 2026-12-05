@@ -1,7 +1,7 @@
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useEffect, useMemo } from 'react'
-import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet'
+import { Circle, MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import { CITY } from '../data/constants'
 
 export interface MapPoint {
@@ -44,10 +44,13 @@ function ClickPicker({ onPick }: { onPick: (lat: number, lng: number) => void })
   return null
 }
 
-function FlyTo({ center }: { center?: [number, number] }) {
+function FlyTo({ center, accuracy }: { center?: [number, number]; accuracy?: number }) {
   const map = useMap()
   useEffect(() => {
-    if (center) map.flyTo(center, Math.max(map.getZoom(), 16), { duration: 0.6 })
+    if (!center) return
+    // Aproxima conforme a precisão: quanto mais exato o ponto, mais perto.
+    const target = accuracy == null ? 17 : accuracy <= 25 ? 18 : accuracy <= 80 ? 17 : 16
+    map.flyTo(center, Math.max(map.getZoom(), target), { duration: 0.6 })
   }, [center?.[0], center?.[1]]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
 }
@@ -69,6 +72,7 @@ export default function MapView({
   picked,
   onPick,
   flyTo,
+  accuracy,
   zoom = CITY.zoom,
   variant = 'pin',
   className = '',
@@ -80,6 +84,8 @@ export default function MapView({
   picked?: [number, number] | null
   onPick?: (lat: number, lng: number) => void
   flyTo?: [number, number]
+  /** Raio de incerteza (metros) do ponto escolhido, desenhado como círculo. */
+  accuracy?: number | null
   zoom?: number
   variant?: 'pin' | 'dot'
   className?: string
@@ -90,6 +96,7 @@ export default function MapView({
     <MapContainer
       center={center}
       zoom={zoom}
+      maxZoom={19}
       className={`map ${className}`}
       zoomControl={interactive}
       dragging={interactive}
@@ -101,10 +108,11 @@ export default function MapView({
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+        maxZoom={19}
       />
       <InvalidateOnResize />
       {onPick && <ClickPicker onPick={onPick} />}
-      <FlyTo center={flyTo} />
+      <FlyTo center={flyTo} accuracy={accuracy ?? undefined} />
       {points.map((p) => (
         <Marker
           key={p.id}
@@ -115,7 +123,27 @@ export default function MapView({
           eventHandlers={onSelect ? { click: () => onSelect(p.id) } : undefined}
         />
       ))}
-      {picked && <Marker position={picked} icon={pinIcon('#1a5ce5', true, 'pin')} />}
+      {picked && accuracy != null && accuracy > 5 && (
+        <Circle center={picked} radius={accuracy} pathOptions={{ color: '#1a5ce5', weight: 1, fillOpacity: 0.12 }} interactive={false} />
+      )}
+      {picked && (
+        <Marker
+          position={picked}
+          icon={pinIcon('#1a5ce5', true, 'pin')}
+          draggable={!!onPick}
+          autoPan
+          eventHandlers={
+            onPick
+              ? {
+                  dragend: (e) => {
+                    const ll = (e.target as L.Marker).getLatLng()
+                    onPick(ll.lat, ll.lng)
+                  },
+                }
+              : undefined
+          }
+        />
+      )}
     </MapContainer>
   )
 }
