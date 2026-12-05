@@ -160,7 +160,7 @@ export default function NewReport() {
           <>
             <h2 className="wizard-title">1. Onde está o problema</h2>
             <div className="loc-fields">
-              <input className="input-soft" placeholder="Local do problema (rua, número ou referência)" aria-label="Local do problema" maxLength={160} value={address} onChange={(e) => setAddress(e.target.value)} />
+              <input className="input-soft" placeholder="Rua, número ou referência" aria-label="Local do problema" maxLength={160} value={address} onChange={(e) => setAddress(e.target.value)} />
               <select className="input-soft" aria-label="Bairro" value={hood} onChange={(e) => setHood(e.target.value)}>
                 <option value="">Bairro</option>
                 {[...new Set([...NEIGHBORHOODS, ...(hood ? [hood] : [])])].map((n) => (

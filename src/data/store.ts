@@ -102,6 +102,8 @@ function authError(e: AuthError): ApiError {
     reauthentication_needed: 'Por segurança, entre novamente antes de trocar a senha.',
   }
   if (map[code]) return new ApiError(e.status ?? 400, map[code])
+  if (code === 'request_timeout' || e.status === 504 || /sending .*email/i.test(e.message ?? ''))
+    return new ApiError(e.status ?? 504, 'Não conseguimos enviar o e-mail de confirmação agora. Tente novamente em alguns minutos.')
   if (e.status === 429) return new ApiError(429, map.over_request_rate_limit)
   if (e.status === 400 || e.status === 401) return new ApiError(e.status, 'E-mail ou senha inválidos.')
   if (!e.status) return new ApiError(0, 'Sem conexão com o servidor. Verifique sua internet.')

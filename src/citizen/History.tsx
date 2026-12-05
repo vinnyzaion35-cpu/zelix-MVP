@@ -83,7 +83,7 @@ export function RequestCard({ r }: { r: Request }) {
       </Link>
       <div className="req-stats">
         <button className={r.supported ? 'on' : ''} onClick={() => toggleSupport(r.id)} aria-pressed={r.supported}>
-          <span><IconThumb size={20} /> {String(r.supportCount).padStart(2, '0')}</span>
+          <span><IconThumb size={20} /> {r.supportCount}</span>
           <small>Apoios</small>
         </button>
         <Link to={`/app/solicitacao/${r.id}#comentarios`}>
@@ -134,14 +134,16 @@ export default function History() {
           <Link to="/app/nova" className="link">Fazer uma denúncia</Link>
         </EmptyState>
       )}
-      {groups.map((g) => (
-        <section key={g.day}>
-          <h2 className="day-header">{g.day}</h2>
-          {g.items.map((r) => (
-            <RequestCard key={r.id} r={r} />
-          ))}
-        </section>
-      ))}
+      <div className="history-groups">
+        {groups.map((g) => (
+          <section key={g.day}>
+            <h2 className="day-header">{g.day}</h2>
+            {g.items.map((r) => (
+              <RequestCard key={r.id} r={r} />
+            ))}
+          </section>
+        ))}
+      </div>
     </div>
   )
 }

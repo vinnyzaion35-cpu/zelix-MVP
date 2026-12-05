@@ -699,6 +699,8 @@ img, svg, video { max-width: 100%; }
   .login-card { max-width: 440px; }
   .medals { grid-template-columns: repeat(3, 1fr); }
   .profile-card > * { max-width: 560px; }
+  .history-groups { column-count: 2; column-gap: 16px; }
+  .history-groups section { break-inside: avoid; }
   .pg-text strong { font-size: 11px; }
   .pg-text small { font-size: 10px; }
 }
@@ -739,12 +741,18 @@ img, svg, video { max-width: 100%; }
 
   /* Páginas de conteúdo em cartão central */
   .history, .detail, .subpage, .wizard, .success { max-width: 860px; width: 100%; margin: 24px auto 0; border-radius: 20px; box-shadow: var(--shadow); background: #fff; min-height: 0; }
-  .history { padding: 24px 28px; }
-  .history section { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
-  .history .day-header { grid-column: 1 / -1; }
+  .history { padding: 24px 28px; max-width: 1100px; }
+  .history-groups { column-count: 2; column-gap: 20px; }
+  .history-groups section { break-inside: avoid; }
+
+  /* Detalhe: foto ao lado das informações */
+  .detail { max-width: 1100px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-areas: 'head head' 'meta meta' 'photo body'; column-gap: 8px; align-items: start; }
+  .detail-head { grid-area: head; }
+  .detail-meta { grid-area: meta; }
+  .detail > .detail-photo { grid-area: photo; position: sticky; top: 88px; height: 460px; margin: 0 0 0 24px; }
+  .detail-body { grid-area: body; padding-top: 0; }
   .wizard { margin-top: 32px; }
   .wizard-map { height: 380px; }
-  .detail-photo { height: 380px; }
   .subpage { padding-bottom: 12px; }
   .map-page { min-height: calc(100dvh - 68px - 32px); margin-top: 16px; border-radius: 20px; overflow: hidden; box-shadow: var(--shadow); }
   .map-top { right: auto; width: 520px; }
