@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { StatusPreview } from './components/AuthLayout'
 import { IconArrowRight, IconCamera, IconChart, IconCheck, IconClock, IconLayers, IconMap, IconPin, IconThumb, IconTrash } from './components/Icons'
@@ -10,7 +11,47 @@ const STEPS = [
   { icon: IconCheck, title: 'Acompanhe até a solução', text: 'Você vê cada etapa e recebe o registro do serviço concluído, com fotos.' },
 ]
 
+/**
+ * Inclina os cartões do topo em 3D seguindo o mouse (efeito parallax).
+ * Só em mouse/trackpad e quando o usuário não pediu menos animação.
+ */
+function useTilt() {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || !matchMedia('(pointer: fine)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let frame = 0
+    let tx = 0, ty = 0, x = 0, y = 0
+    const loop = () => {
+      // suaviza o movimento até a posição alvo
+      x += (tx - x) * 0.08
+      y += (ty - y) * 0.08
+      el.style.setProperty('--mx', x.toFixed(4))
+      el.style.setProperty('--my', y.toFixed(4))
+      frame = Math.abs(tx - x) + Math.abs(ty - y) > 0.001 ? requestAnimationFrame(loop) : 0
+    }
+    const kick = () => { if (!frame) frame = requestAnimationFrame(loop) }
+    const hero = el.closest('.lp-hero') as HTMLElement
+    const onMove = (e: PointerEvent) => {
+      const r = hero.getBoundingClientRect()
+      tx = ((e.clientX - r.left) / r.width - 0.5) * 2
+      ty = ((e.clientY - r.top) / r.height - 0.5) * 2
+      kick()
+    }
+    const onLeave = () => { tx = 0; ty = 0; kick() }
+    hero.addEventListener('pointermove', onMove)
+    hero.addEventListener('pointerleave', onLeave)
+    return () => {
+      hero.removeEventListener('pointermove', onMove)
+      hero.removeEventListener('pointerleave', onLeave)
+      cancelAnimationFrame(frame)
+    }
+  }, [])
+  return ref
+}
+
 export default function Landing() {
+  const artRef = useTilt()
   return (
     <div className="lp">
       <header className="lp-top">
@@ -36,7 +77,8 @@ export default function Landing() {
             <li><IconCheck size={16} strokeWidth={2.6} /> Dados protegidos (LGPD)</li>
           </ul>
         </div>
-        <div className="lp-hero-art" aria-hidden>
+        <div className="lp-hero-art" aria-hidden ref={artRef}>
+          <span className="lp-glow" />
           <StatusPreview className="lp-p1" title="Lâmpada queimada" place="Maravilha · ZLX-24012" step={3} tone="green" icon={IconClock} />
           <StatusPreview className="lp-p2" />
           <StatusPreview className="lp-p3" title="Lixo acumulado" place="Vila Betânia · ZLX-24031" step={1} tone="blue" icon={IconTrash} />

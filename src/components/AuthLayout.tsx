@@ -84,7 +84,7 @@ export function StatusPreview({ className = '', title = 'Buraco na rua', place =
       </div>
       <ol className="ap-steps">
         {STEPS.map((label, i) => (
-          <li key={label} className={i < step || (done && i === step) ? 'done' : i === step ? 'now' : ''}>
+          <li key={label} className={i < step || (done && i === step) ? 'done' : i === step ? 'now' : ''} style={{ '--i': i } as React.CSSProperties}>
             <i>{(i < step || (done && i === step)) && <IconCheck size={11} strokeWidth={3} />}</i>
             {label}
           </li>

@@ -1211,3 +1211,75 @@ select.input-soft { appearance: none; background: #fff url("data:image/svg+xml,%
   .profile-stats { gap: 10px; }
   .detail-body h2 { font-size: 30px; }
 }
+
+/* ================= Landing: cartões do topo com efeitos ================= */
+.lp-hero-art { position: relative; --mx: 0; --my: 0; }
+.lp-hero-art .preview-card {
+  --r: 0deg; --depth: 1; --d: 0.2s; --fd: 0s;
+  position: relative; overflow: hidden; width: min(460px, 100%);
+  padding: 20px 22px; border-radius: 22px; border: 1px solid rgba(255, 255, 255, 0.6);
+  rotate: var(--r);
+  transform: perspective(1100px) rotateY(calc(var(--mx) * 9deg * var(--depth))) rotateX(calc(var(--my) * -7deg * var(--depth)))
+    translate3d(calc(var(--mx) * 18px * var(--depth)), calc(var(--my) * 14px * var(--depth)), 0);
+  animation: lp-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d) backwards, lp-float 7s ease-in-out calc(var(--d) + var(--fd)) infinite;
+  transition: scale 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s, rotate 0.35s;
+  will-change: transform, translate;
+}
+.lp-hero-art .preview-card:hover { scale: 1.05; rotate: 0deg; z-index: 5; box-shadow: 0 40px 90px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.9); }
+/* brilho que atravessa o cartão */
+.lp-hero-art .preview-card::after {
+  content: ''; position: absolute; inset: -40% auto -40% -60%; width: 45%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.75), transparent); transform: skewX(-18deg) translateX(-120%);
+  animation: lp-shine 6s ease-in-out calc(var(--d) + 1.6s) infinite;
+}
+.lp-hero-art .preview-card:hover::after { animation: lp-shine-fast 0.9s ease-out; }
+.lp-hero-art .ap-ico { width: 46px; height: 46px; border-radius: 13px; }
+.lp-hero-art .ap-ico svg { width: 22px; height: 22px; }
+.lp-hero-art .ap-title strong { font-size: 17px; }
+.lp-hero-art .ap-title small { font-size: 13px; }
+.lp-hero-art .ap-badge { font-size: 12.5px; padding: 5px 12px; }
+.lp-hero-art .ap-steps { margin-top: 20px; font-size: 12px; }
+.lp-hero-art .ap-steps i { width: 24px; height: 24px; }
+.lp-hero-art .ap-steps li::before { top: 11px; height: 4px; border-radius: 4px; }
+/* etapas preenchendo em sequência */
+.lp-hero-art .ap-steps li::before { transform-origin: left center; animation: lp-line 0.5s ease-out calc(var(--d) + 0.5s + var(--i) * 0.32s) backwards; }
+.lp-hero-art .ap-steps i { animation: lp-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--d) + 0.65s + var(--i) * 0.32s) backwards; }
+.lp-hero-art .ap-steps li.now i::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--blue); animation: lp-pulse 1.8s ease-out calc(var(--d) + 1.6s) infinite; }
+.lp-hero-art .ap-badge { animation: lp-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--d) + 1.5s) backwards; }
+/* luz ambiente atrás dos cartões */
+.lp-glow {
+  position: absolute; inset: 5% 0; pointer-events: none; filter: blur(60px); opacity: 0.7;
+  background: radial-gradient(40% 45% at 35% 40%, rgba(64, 140, 255, 0.85), transparent 70%), radial-gradient(35% 40% at 70% 65%, rgba(46, 204, 113, 0.55), transparent 70%);
+  translate: calc(var(--mx) * -30px) calc(var(--my) * -24px);
+  animation: lp-glow 9s ease-in-out infinite alternate;
+}
+.lp-hero-art .lp-p1 { --r: -3deg; --depth: 0.7; --d: 0.15s; --fd: 1.2s; }
+.lp-hero-art .lp-p2 { --r: 1.5deg; --depth: 1.25; --d: 0.4s; --fd: 0s; z-index: 2; }
+.lp-hero-art .lp-p3 { --r: -1deg; --depth: 0.9; --d: 0.65s; --fd: 2.4s; }
+
+@keyframes lp-in { from { opacity: 0; scale: 0.88; translate: 0 40px; } }
+@keyframes lp-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -14px; } }
+@keyframes lp-shine { 0%, 70% { transform: skewX(-18deg) translateX(-120%); } 100% { transform: skewX(-18deg) translateX(520%); } }
+@keyframes lp-shine-fast { from { transform: skewX(-18deg) translateX(-120%); } to { transform: skewX(-18deg) translateX(520%); } }
+@keyframes lp-line { from { transform: scaleX(0); } }
+@keyframes lp-pop { from { transform: scale(0); opacity: 0; } }
+@keyframes lp-pulse { from { opacity: 0.9; transform: scale(0.8); } to { opacity: 0; transform: scale(1.9); } }
+@keyframes lp-glow { from { opacity: 0.5; scale: 0.95; } to { opacity: 0.85; scale: 1.08; } }
+
+@media (min-width: 1000px) {
+  .lp-hero-art { height: 560px; }
+  .lp-hero-art .preview-card { position: absolute; width: 470px; opacity: 1; }
+  .lp-p1 { top: 10px; left: 6%; opacity: 0.96; }
+  .lp-p2 { top: 185px; right: 0; left: auto; box-shadow: 0 34px 80px rgba(0, 0, 0, 0.42); }
+  .lp-p3 { top: 370px; left: 0; opacity: 1; }
+}
+@media (min-width: 1500px) {
+  .lp-hero-art { height: 600px; }
+  .lp-hero-art .preview-card { width: 520px; }
+  .lp-p2 { top: 200px; }
+  .lp-p3 { top: 400px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-hero-art .preview-card, .lp-hero-art .preview-card::after, .lp-hero-art .ap-steps li::before, .lp-hero-art .ap-steps i, .lp-hero-art .ap-steps i::after, .lp-hero-art .ap-badge, .lp-glow { animation: none !important; }
+  .lp-hero-art .preview-card { transform: none; }
+}
