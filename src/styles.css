@@ -137,7 +137,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .home-head { background: var(--navy); color: #fff; padding: 16px 18px 22px; border-radius: 0 0 22px 22px; display: flex; flex-direction: column; gap: 12px; }
 .home-head-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .home-head h1 { font-size: 30px; font-weight: 900; }
-.home-head-actions { display: flex; }
+.home-head-actions { display: flex; align-items: center; gap: 2px; }
 .chip-loc { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; padding: 6px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.25); }
 .city-chip { background: #fff; color: var(--navy); font-weight: 800; font-size: 11px; padding: 6px 10px; border-radius: 10px; text-align: center; max-width: 140px; line-height: 1.2; }
 .bell { position: relative; }
@@ -1849,3 +1849,8 @@ button.menu-item { width: 100%; background: #fff; font: inherit; font-weight: 60
 .inst-key { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 4px; border-radius: 6px; background: #eef2f8; font-weight: 800; }
 .inst-text { margin: 0 0 6px; color: #5b6475; font-size: 15px; line-height: 1.45; }
 .inst-sheet .inst-later { margin-top: 0; }
+.home-logo { display: inline-flex; }
+.home-logo .logo-word { font-size: 26px !important; }
+.home-head-actions .chip-loc { margin-right: 2px; }
+@media (max-width: 360px) { .home-head-actions .chip-loc { display: none; } }
+@media (min-width: 1024px) { .home-logo { display: none; } }

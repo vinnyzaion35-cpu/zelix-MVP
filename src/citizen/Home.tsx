@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom'
 import MapView from '../components/MapView'
 import { IconBell, IconCamera, IconCheck, IconChevron, IconClock, IconDoc, IconHelp, IconMap, IconPin, IconPlus } from '../components/Icons'
-import { Photo, StatusBadge } from '../components/ui'
+import { Logo, Photo, StatusBadge } from '../components/ui'
 import { CITY } from '../data/constants'
 import type { Status } from '../data/types'
 import { InstallPrompt } from '../pwa/InstallApp'
@@ -37,10 +37,11 @@ export default function Home() {
     <div className="home">
       <header className="home-hero">
         <div className="home-hero-top">
-          <span className="chip-loc">
-            <IconPin size={15} /> {CITY.name}
-          </span>
+          <span className="home-logo"><Logo size={26} /></span>
           <div className="home-head-actions">
+            <span className="chip-loc">
+              <IconPin size={15} /> {CITY.name}
+            </span>
             <button
               className="icon-btn light"
               aria-label="Ajuda"
