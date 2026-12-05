@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import CameraCapture from '../components/CameraCapture'
 import MapView from '../components/MapView'
 import { compressImage } from '../components/format'
-import { CategoryIcon, IconArrowLeft, IconCamera, IconCheck, IconPin, IconTarget, IconX } from '../components/Icons'
+import { CategoryIcon, IconArrowLeft, IconCamera, IconCheck, IconImage, IconPin, IconTarget, IconX } from '../components/Icons'
 import { CATEGORIES, CITY, NEIGHBORHOODS } from '../data/constants'
 import { createRequest, ApiError } from '../data/store'
 import type { CategoryId } from '../data/types'
@@ -77,6 +78,24 @@ export default function NewReport() {
   const [category, setCategory] = useState<CategoryId | null>(null)
   const [desc, setDesc] = useState('')
   const [photos, setPhotos] = useState<string[]>([])
+  const [camOpen, setCamOpen] = useState(false)
+  // Sem acesso à câmera pelo navegador, "Tirar foto" passa a abrir a câmera nativa do aparelho.
+  const [nativeCam, setNativeCam] = useState(false)
+  const camInputRef = useRef<HTMLInputElement>(null)
+  const openCamera = () => {
+    setError('')
+    if (nativeCam || !navigator.mediaDevices?.getUserMedia) return camInputRef.current?.click()
+    setCamOpen(true)
+  }
+  const onCamUnavailable = (reason: string) => {
+    setCamOpen(false)
+    setNativeCam(true)
+    setError(
+      reason === 'denied'
+        ? 'O acesso à câmera foi bloqueado. Libere a câmera nas permissões do navegador ou toque em "Tirar foto" de novo para usar a câmera do aparelho.'
+        : 'Não foi possível abrir a câmera aqui. Toque em "Tirar foto" de novo para usar a câmera do aparelho, ou escolha da galeria.',
+    )
+  }
   const [done, setDone] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
@@ -159,10 +178,11 @@ export default function NewReport() {
     return stopWatch
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const addPhotos = async (files: FileList | null) => {
-    if (!files) return
+  const addPhotos = async (list: FileList | File[] | null) => {
+    if (!list) return
+    const files = Array.from(list)
     const room = MAX_PHOTOS - photos.length
-    const valid = Array.from(files).filter((f) => /^image\/(jpeg|png|webp|heic|heif)$/.test(f.type) && f.size <= 25 * 1024 * 1024)
+    const valid = files.filter((f) => /^image\/(jpeg|png|webp|heic|heif)$/.test(f.type) && f.size <= 25 * 1024 * 1024)
     if (valid.length < files.length) setError('Algumas imagens foram ignoradas: use JPG ou PNG de até 25 MB.')
     try {
       const imgs = await Promise.all(valid.slice(0, room).map((f) => compressImage(f)))
@@ -326,23 +346,33 @@ export default function NewReport() {
               <small>{desc.length}/{MAX_DESC}</small>
             </div>
             <h3 className="wizard-h3">Fotos <span className="muted">(opcional, até {MAX_PHOTOS})</span></h3>
-            <div className="photo-row">
-              {photos.map((p, i) => (
-                <div key={i} className="photo-slot filled">
-                  <img src={p} alt={`Foto ${i + 1}`} />
-                  <button type="button" className="remove" onClick={() => setPhotos(photos.filter((_, k) => k !== i))} aria-label="Remover foto">
-                    <IconX size={14} />
-                  </button>
-                </div>
-              ))}
-              {photos.length < MAX_PHOTOS && (
-                <button type="button" className="photo-slot add" onClick={() => fileRef.current?.click()} aria-label="Adicionar foto">
-                  <IconCamera size={28} />
-                  <small>Adicionar</small>
+            {photos.length < MAX_PHOTOS && (
+              <div className="photo-actions">
+                <button type="button" className="photo-btn primary" onClick={openCamera}>
+                  <IconCamera size={22} />
+                  <span><strong>Tirar foto</strong><small>Usar a câmera agora</small></span>
                 </button>
-              )}
-              <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple hidden onChange={(e) => { addPhotos(e.target.files); e.target.value = '' }} />
-            </div>
+                <button type="button" className="photo-btn" onClick={() => fileRef.current?.click()}>
+                  <IconImage size={22} />
+                  <span><strong>Galeria</strong><small>Escolher do aparelho</small></span>
+                </button>
+              </div>
+            )}
+            {photos.length > 0 && (
+              <div className="photo-row">
+                {photos.map((p, i) => (
+                  <div key={i} className="photo-slot filled">
+                    <img src={p} alt={`Foto ${i + 1}`} />
+                    <button type="button" className="remove" onClick={() => setPhotos(photos.filter((_, k) => k !== i))} aria-label="Remover foto">
+                      <IconX size={14} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple hidden onChange={(e) => { addPhotos(e.target.files); e.target.value = '' }} />
+            <input ref={camInputRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { addPhotos(e.target.files); e.target.value = '' }} />
+            {camOpen && <CameraCapture remaining={MAX_PHOTOS - photos.length} onCapture={(f) => addPhotos([f])} onClose={() => setCamOpen(false)} onUnavailable={onCamUnavailable} />}
           </>
         )}
         {error && <p className="form-error">{error}</p>}
