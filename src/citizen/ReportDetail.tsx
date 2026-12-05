@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { fmtDateFull, relative } from '../components/format'
-import { IconArrowLeft, IconChat, IconHeart, IconThumb } from '../components/Icons'
+import { CategoryIcon, IconArrowLeft, IconChat, IconHeart, IconPin, IconThumb } from '../components/Icons'
+import { CATEGORIES } from '../data/constants'
 import { Avatar, EmptyState, Photo, StatusBadge } from '../components/ui'
 import { addComment, reportError, toggleLike, toggleSupport, useLoaded, useRequest } from '../data/store'
 
@@ -58,8 +59,14 @@ export default function ReportDetail() {
       </div>
 
       <div className="detail-body">
+        <span className="rc-cat" style={{ '--c': CATEGORIES[r.category].color } as React.CSSProperties}>
+          <CategoryIcon id={r.category} size={12} /> {CATEGORIES[r.category].label}
+        </span>
         <h2>{r.title}</h2>
-        <p className="addr">{r.address} - {r.neighborhood}</p>
+        <p className="addr">
+          <IconPin size={15} /> {r.address}
+          {r.neighborhood ? ` · ${r.neighborhood}` : ''}
+        </p>
         <p className="desc">{r.description}</p>
         <small className="muted">Aberta por {r.mine ? 'você' : r.createdByName} em {fmtDateFull(r.createdAt)}</small>
 
@@ -75,6 +82,7 @@ export default function ReportDetail() {
           </button>
         </div>
 
+        <h3 className="detail-h3">Andamento</h3>
         <ol className="timeline">
           {timeline.map((h, i) => (
             <li key={h.id} className={i === 0 ? 'current' : ''}>

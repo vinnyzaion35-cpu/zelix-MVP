@@ -33,15 +33,32 @@ const GOOD_ACCURACY = 15
 /** Tempo máximo refinando a posição antes de ficar com a melhor leitura obtida. */
 const LOCATE_MS = 12000
 
+const STEP_NAMES = ['Local', 'Categoria', 'Detalhes']
+
+/** Exemplos mostrados em cada categoria para ajudar na escolha. */
+const CAT_HINTS: Record<CategoryId, string> = {
+  buraco: 'Buracos, afundamentos e asfalto danificado',
+  lixo: 'Lixo acumulado, entulho e descarte irregular',
+  iluminacao: 'Poste apagado, piscando ou danificado',
+  calcada: 'Calçada quebrada, obstruída ou sem acesso',
+  esgoto: 'Vazamento, bueiro entupido e alagamento',
+  poda: 'Árvore caída, galhos e mato alto',
+  outros: 'Qualquer outro problema urbano',
+}
+
 function Steps({ step }: { step: number }) {
   return (
-    <div className="steps" aria-label={`Etapa ${step} de 3`}>
-      {[1, 2, 3].map((n) => (
-        <div key={n} className={`step ${n === step ? 'current' : ''} ${n < step ? 'done' : ''}`}>
-          <span>{n < step ? <IconCheck size={20} strokeWidth={2.6} /> : n}</span>
-        </div>
-      ))}
-    </div>
+    <ol className="steps" aria-label={`Etapa ${step} de 3`}>
+      {STEP_NAMES.map((name, i) => {
+        const n = i + 1
+        return (
+          <li key={n} className={`step ${n === step ? 'current' : ''} ${n < step ? 'done' : ''}`} aria-current={n === step ? 'step' : undefined}>
+            <span className="step-dot">{n < step ? <IconCheck size={16} strokeWidth={3} /> : n}</span>
+            <span className="step-name">{name}</span>
+          </li>
+        )
+      })}
+    </ol>
   )
 }
 
@@ -55,6 +72,7 @@ export default function NewReport() {
   const [accuracy, setAccuracy] = useState<number | null>(null)
   const [flyTarget, setFlyTarget] = useState<[number, number] | undefined>()
   const watchRef = useRef<number | null>(null)
+  const timerRef = useRef<number | null>(null)
   const geoSeq = useRef(0)
   const [category, setCategory] = useState<CategoryId | null>(null)
   const [desc, setDesc] = useState('')
@@ -66,9 +84,10 @@ export default function NewReport() {
 
   const stopWatch = () => {
     if (watchRef.current != null) navigator.geolocation.clearWatch(watchRef.current)
+    if (timerRef.current != null) window.clearTimeout(timerRef.current)
     watchRef.current = null
+    timerRef.current = null
   }
-  useEffect(() => stopWatch, [])
 
   /** Define o ponto e busca o endereço; respostas antigas do geocoder são descartadas. */
   const setPointAndAddress = async (lat: number, lng: number) => {
@@ -107,7 +126,7 @@ export default function NewReport() {
       setLocating(false)
       if (best) setPointAndAddress(best.coords.latitude, best.coords.longitude)
     }
-    const timer = window.setTimeout(() => {
+    timerRef.current = window.setTimeout(() => {
       if (!best) setError('Não foi possível obter sua localização. Toque no mapa para marcar o local.')
       finish()
     }, LOCATE_MS)
@@ -119,13 +138,9 @@ export default function NewReport() {
         setPoint(ll)
         setFlyTarget(ll)
         setAccuracy(Math.round(pos.coords.accuracy))
-        if (pos.coords.accuracy <= GOOD_ACCURACY) {
-          window.clearTimeout(timer)
-          finish()
-        }
+        if (pos.coords.accuracy <= GOOD_ACCURACY) finish()
       },
       (err) => {
-        window.clearTimeout(timer)
         stopWatch()
         setLocating(false)
         setError(
@@ -138,12 +153,10 @@ export default function NewReport() {
     )
   }
 
-  // Já começa a localizar ao abrir a etapa 1 (uma vez só).
-  const autoLocated = useRef(false)
+  // Já começa a localizar ao abrir a tela; para tudo ao sair dela.
   useEffect(() => {
-    if (autoLocated.current || point) return
-    autoLocated.current = true
     useMyLocation()
+    return stopWatch
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const addPhotos = async (files: FileList | null) => {
@@ -224,7 +237,8 @@ export default function NewReport() {
       <div className="wizard-body">
         {step === 1 && (
           <>
-            <h2 className="wizard-title">1. Onde está o problema</h2>
+            <h2 className="wizard-title">Onde está o problema?</h2>
+            <p className="wizard-sub">Use sua localização ou toque no mapa. Você pode arrastar o pino para o ponto exato.</p>
             <div className="loc-fields">
               <input className="input-soft" placeholder="Rua, número ou referência" aria-label="Local do problema" maxLength={160} value={address} onChange={(e) => setAddress(e.target.value)} />
               <select className="input-soft" aria-label="Bairro" value={hood} onChange={(e) => setHood(e.target.value)}>
@@ -233,18 +247,17 @@ export default function NewReport() {
                   <option key={n}>{n}</option>
                 ))}
               </select>
-              <div className="input-soft as-label">
-                <IconPin size={18} /> Defina o local no mapa
-                <button type="button" className="link small push" onClick={useMyLocation} disabled={locating}>
-                  <IconTarget size={16} /> {locating ? 'Localizando…' : point && accuracy != null ? 'Tentar de novo' : 'Usar minha localização'}
-                </button>
-              </div>
             </div>
+            <button type="button" className={`locate-btn ${locating ? 'busy' : ''}`} onClick={useMyLocation} disabled={locating}>
+              <IconTarget size={18} /> {locating ? 'Localizando…' : point && accuracy != null ? 'Atualizar minha localização' : 'Usar minha localização'}
+            </button>
             <div className="wizard-map">
               <MapView picked={point} onPick={pick} flyTo={flyTarget} accuracy={accuracy} zoom={CITY.zoom} />
             </div>
-            <div className="selected-loc">
-              <strong>Local selecionado</strong>
+            <div className={`selected-loc ${point ? 'set' : ''}`}>
+              <span className="selected-ico"><IconPin size={18} /></span>
+              <div className="selected-text">
+              <strong>{point ? 'Local selecionado' : 'Nenhum local marcado'}</strong>
               <small className="muted">
                 {point ? `${address || 'Ponto marcado no mapa'}${hood ? ' - ' + hood : ''}` : 'Toque no mapa para marcar o ponto exato'}
               </small>
@@ -259,19 +272,35 @@ export default function NewReport() {
                         : `Precisão de ±${accuracy} m. Arraste o pino para ajustar.`}
                 </small>
               )}
+              </div>
             </div>
           </>
         )}
 
         {step === 2 && (
           <>
-            <h2 className="wizard-title">2. Categoria</h2>
-            <p className="wizard-sub">Qual a categoria do seu problema?</p>
+            <h2 className="wizard-title">Qual é o tipo do problema?</h2>
+            <p className="wizard-sub">Escolha a categoria que mais se aproxima. Ela define a equipe que vai atender.</p>
             <div className="cat-grid">
               {(Object.keys(CATEGORIES) as CategoryId[]).map((c) => (
-                <button key={c} type="button" className={`cat-tile ${category === c ? 'on' : ''}`} onClick={() => setCategory(c)} aria-pressed={category === c}>
-                  <CategoryIcon id={c} size={44} />
-                  <span>{CATEGORIES[c].label}</span>
+                <button
+                  key={c}
+                  type="button"
+                  className={`cat-tile ${category === c ? 'on' : ''}`}
+                  style={{ '--c': CATEGORIES[c].color } as React.CSSProperties}
+                  onClick={() => setCategory(c)}
+                  aria-pressed={category === c}
+                >
+                  <span className="cat-bubble">
+                    <CategoryIcon id={c} size={30} />
+                  </span>
+                  <span className="cat-text">
+                    <strong>{CATEGORIES[c].label}</strong>
+                    <small>{CAT_HINTS[c]}</small>
+                  </span>
+                  <span className="cat-check" aria-hidden="true">
+                    <IconCheck size={14} strokeWidth={3} />
+                  </span>
                 </button>
               ))}
             </div>
@@ -280,13 +309,23 @@ export default function NewReport() {
 
         {step === 3 && (
           <>
-            <h2 className="wizard-title">3. Detalhe</h2>
-            <p className="wizard-sub">Descreva o problema</p>
+            <h2 className="wizard-title">Conte o que está acontecendo</h2>
+            <p className="wizard-sub">Quanto mais detalhes, mais rápido a equipe resolve.</p>
+            {category && (
+              <div className="wizard-summary">
+                <span className="cat-ico" style={{ background: CATEGORIES[category].color }}>
+                  <CategoryIcon id={category} size={14} />
+                </span>
+                <span className="ellipsis">
+                  <strong>{CATEGORIES[category].label}</strong> · {address || 'Local marcado no mapa'}
+                </span>
+              </div>
+            )}
             <div className="textarea-wrap">
-              <textarea placeholder="Descreva o problema..." aria-label="Descrição do problema" maxLength={MAX_DESC} value={desc} onChange={(e) => setDesc(e.target.value)} rows={7} />
+              <textarea placeholder="Ex.: Buraco grande em frente ao número 120, perto da escola. Está aumentando com a chuva." aria-label="Descrição do problema" maxLength={MAX_DESC} value={desc} onChange={(e) => setDesc(e.target.value)} rows={7} />
               <small>{desc.length}/{MAX_DESC}</small>
             </div>
-            <h3 className="wizard-h3">Fotos ou vídeos (opcional)</h3>
+            <h3 className="wizard-h3">Fotos <span className="muted">(opcional, até {MAX_PHOTOS})</span></h3>
             <div className="photo-row">
               {photos.map((p, i) => (
                 <div key={i} className="photo-slot filled">
@@ -296,12 +335,10 @@ export default function NewReport() {
                   </button>
                 </div>
               ))}
-              {Array.from({ length: Math.max(0, MAX_PHOTOS - 1 - photos.length) }).map((_, i) => (
-                <div key={'e' + i} className="photo-slot" />
-              ))}
               {photos.length < MAX_PHOTOS && (
                 <button type="button" className="photo-slot add" onClick={() => fileRef.current?.click()} aria-label="Adicionar foto">
-                  <IconCamera size={36} />
+                  <IconCamera size={28} />
+                  <small>Adicionar</small>
                 </button>
               )}
               <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple hidden onChange={(e) => { addPhotos(e.target.files); e.target.value = '' }} />

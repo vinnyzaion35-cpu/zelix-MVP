@@ -124,12 +124,12 @@ export default function Home() {
               </Link>
             </div>
           ) : (
-            <ul className="req-list">
+            <ul className="hreq-list">
               {mine.slice(0, 5).map((r) => (
                 <li key={r.id}>
-                  <Link to={`/app/solicitacao/${r.id}`} className="req-row">
-                    <Photo src={r.photos[0]} category={r.category} className="req-thumb" alt="" />
-                    <span className="req-info">
+                  <Link to={`/app/solicitacao/${r.id}`} className="hreq-row">
+                    <Photo src={r.photos[0]} category={r.category} className="hreq-thumb" alt="" />
+                    <span className="hreq-info">
                       <strong className="ellipsis">{r.title}</strong>
                       <small className="ellipsis">
                         {r.address}
@@ -137,7 +137,7 @@ export default function Home() {
                       </small>
                       <StatusBadge status={r.status} audience="citizen" />
                     </span>
-                    <IconChevron size={18} className="req-chev" />
+                    <IconChevron size={18} className="hreq-chev" />
                   </Link>
                 </li>
               ))}

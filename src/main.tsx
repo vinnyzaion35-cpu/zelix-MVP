@@ -13,7 +13,7 @@ import Home from './citizen/Home'
 import Login, { ForgotPassword, NewPassword } from './citizen/Login'
 import MapPage from './citizen/MapPage'
 import NewReport from './citizen/NewReport'
-import Profile, { Achievements, ProfileSection, Ranking } from './citizen/Profile'
+import Profile, { ProfileSection } from './citizen/Profile'
 import ReportDetail from './citizen/ReportDetail'
 import Landing from './Landing'
 import { loadSession } from './data/store'
@@ -46,8 +46,6 @@ createRoot(document.getElementById('root')!).render(
           <Route path="solicitacao/:id" element={<ReportDetail />} />
           <Route path="perfil" element={<Profile />} />
           <Route path="perfil/:section" element={<ProfileSection />} />
-          <Route path="ranking" element={<Ranking />} />
-          <Route path="conquistas" element={<Achievements />} />
         </Route>
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route path="/admin" element={<AdminLayout />}>

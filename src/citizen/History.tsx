@@ -30,23 +30,26 @@ function stepDate(r: Request, i: number) {
   return h ? fmtDateTime(h.at).replace(' · ', ' às ') : undefined
 }
 
+/** Barra de progresso compacta com as 4 etapas que o cidadão enxerga. */
 export function ProgressSteps({ r }: { r: Request }) {
   const idx = citizenStepIndex(r.status)
+  const done = r.status === 'resolvida'
+  const date = stepDate(r, idx)
   return (
-    <ol className="progress">
-      {CITIZEN_STEPS.map((s, i) => {
-        const state = i < idx || r.status === 'resolvida' ? 'done' : i === idx ? 'current' : 'todo'
-        return (
-          <li key={s.label} className={state}>
-            <span className="pg-dot">{state === 'done' ? <IconCheck size={12} strokeWidth={3} /> : state === 'current' ? <i /> : <IconCheck size={12} strokeWidth={3} />}</span>
-            <span className="pg-text">
-              <strong>{s.label}</strong>
-              <small>{state === 'todo' ? (i === 3 ? 'Não finalizado' : 'Aguardando…') : stepDate(r, i) ?? ''}</small>
-            </span>
-          </li>
-        )
-      })}
-    </ol>
+    <div className={`rc-progress ${done ? 'done' : ''}`}>
+      <div className="rc-bar" aria-hidden="true">
+        {CITIZEN_STEPS.map((s, i) => (
+          <span key={s.label} className={i <= idx ? 'on' : ''} />
+        ))}
+      </div>
+      <div className="rc-progress-text">
+        <strong>{CITIZEN_STEPS[idx].label}</strong>
+        <small>
+          Etapa {idx + 1} de {CITIZEN_STEPS.length}
+          {date ? ` · ${date}` : ''}
+        </small>
+      </div>
+    </div>
   )
 }
 
@@ -59,43 +62,43 @@ const FILTERS = [
 
 export function RequestCard({ r }: { r: Request }) {
   const km = distanceKm(CITY.center, [r.lat, r.lng])
+  const cat = CATEGORIES[r.category]
   return (
-    <article className="req-card">
-      <Link to={`/app/solicitacao/${r.id}`} className="req-top">
-        <div className="req-info">
-          <strong className="req-title">
-            <span className="cat-ico" style={{ background: CATEGORIES[r.category].color }}>
-              <CategoryIcon id={r.category} size={14} />
-            </span>
-            {r.title}
-          </strong>
-          <small className="req-addr">
-            <IconPin size={14} /> <u>{r.address} - {r.neighborhood}</u>
-          </small>
-          <small className="req-dist">
-            <IconNav size={12} /> <u>{km.toFixed(1).replace('.', ',')} km do centro</u>
-          </small>
+    <article className="rc">
+      <Link to={`/app/solicitacao/${r.id}`} className="rc-main">
+        <div className="rc-thumb">
+          <Photo src={r.photos[0]} category={r.category} alt="" />
+          {r.photos.length > 1 && <span className="thumb-count">{r.photos.length}</span>}
         </div>
-        <div className="req-thumb">
-          <Photo src={r.photos[0]} category={r.category} alt={r.title} />
-          {r.photos.length > 0 && <span className="thumb-count">1/{r.photos.length}</span>}
+        <div className="rc-info">
+          <span className="rc-cat" style={{ '--c': cat.color } as React.CSSProperties}>
+            <CategoryIcon id={r.category} size={12} /> {cat.label}
+          </span>
+          <strong className="rc-title">{r.title}</strong>
+          <small className="rc-addr">
+            <IconPin size={13} />
+            <span className="ellipsis">
+              {r.address}
+              {r.neighborhood ? ` · ${r.neighborhood}` : ''}
+            </span>
+          </small>
+          <small className="rc-dist">
+            <IconNav size={11} /> {km.toFixed(1).replace('.', ',')} km do centro
+          </small>
         </div>
       </Link>
-      <div className="req-stats">
-        <button className={r.supported ? 'on' : ''} onClick={() => toggleSupport(r.id)} aria-pressed={r.supported}>
-          <span><IconThumb size={20} /> {r.supportCount}</span>
-          <small>Apoios</small>
+      <ProgressSteps r={r} />
+      <div className="rc-actions">
+        <button className={r.supported ? 'on' : ''} onClick={() => toggleSupport(r.id)} aria-pressed={r.supported} aria-label={`Apoiar (${r.supportCount})`}>
+          <IconThumb size={17} /> {r.supportCount} <span>Apoiar</span>
         </button>
-        <Link to={`/app/solicitacao/${r.id}#comentarios`}>
-          <span><IconChat size={20} /> {r.comments.length}</span>
-          <small>Comentários</small>
+        <Link to={`/app/solicitacao/${r.id}#comentarios`} aria-label={`Comentários (${r.comments.length})`}>
+          <IconChat size={17} /> {r.comments.length} <span>Comentar</span>
         </Link>
-        <button className={`heart ${r.liked ? 'on' : ''}`} onClick={() => toggleLike(r.id)} aria-pressed={r.liked}>
-          <span><IconHeart size={20} /> {r.likeCount}</span>
-          <small>Curtidas</small>
+        <button className={`heart ${r.liked ? 'on' : ''}`} onClick={() => toggleLike(r.id)} aria-pressed={r.liked} aria-label={`Curtir (${r.likeCount})`}>
+          <IconHeart size={17} /> {r.likeCount} <span>Curtir</span>
         </button>
       </div>
-      <ProgressSteps r={r} />
     </article>
   )
 }
@@ -117,7 +120,10 @@ export default function History() {
 
   return (
     <div className="history">
-      <h1 className="page-title">Histórico de Solicitações</h1>
+      <header className="history-head">
+        <h1 className="page-title">Solicitações</h1>
+        <p className="page-sub">Acompanhe suas denúncias e o que está acontecendo na cidade.</p>
+      </header>
       <div className="segmented">
         <button className={scope === 'mine' ? 'on' : ''} onClick={() => setScope('mine')}>Minhas</button>
         <button className={scope === 'city' ? 'on' : ''} onClick={() => setScope('city')}>Toda a cidade</button>
@@ -125,7 +131,7 @@ export default function History() {
       <div className="filter-row">
         {FILTERS.map((x) => (
           <button key={x.id} className={`filter-btn f-${x.id} ${filter === x.id ? 'on' : ''}`} onClick={() => setFilter(x.id)}>
-            <x.icon size={18} /> {x.label}
+            <x.icon size={16} /> {x.label}
           </button>
         ))}
       </div>

@@ -70,7 +70,6 @@ export default function Profile() {
         <nav className="menu-list">
           <Link to="/app/perfil/apoios" className="menu-item"><IconHeart size={22} /> Apoios dados <IconArrowRight size={20} /></Link>
           <Link to="/app/perfil/comentarios" className="menu-item"><IconChat size={22} /> Comentários <IconArrowRight size={20} /></Link>
-          <Link to="/app/conquistas" className="menu-item"><IconMedal size={22} /> Conquistas <IconArrowRight size={20} /></Link>
           <Link to="/app/perfil/configuracoes" className="menu-item"><IconGear size={22} /> Configurações <IconArrowRight size={20} /></Link>
         </nav>
         <button
