@@ -44,10 +44,11 @@ interface State {
   recovery: boolean
   requests: Record<Scope, Request[]>
   loaded: Record<Scope, boolean>
+  syncedAt: number
 }
 
 const empty = { requests: { citizen: [], admin: [] }, loaded: { citizen: false, admin: false } }
-let state: State = { authLoaded: false, me: null, recovery: false, ...empty }
+let state: State = { authLoaded: false, me: null, recovery: false, syncedAt: 0, ...empty }
 const listeners = new Set<() => void>()
 
 function set(patch: Partial<State>) {
@@ -307,7 +308,7 @@ export function useIdleLogout(enabled: boolean, ms: number) {
 
 export async function refresh(scope: Scope) {
   const list = await rpc<Request[]>(scope === 'admin' ? 'admin_list_requests' : 'list_requests')
-  set({ requests: { ...state.requests, [scope]: await withUrls(list) }, loaded: { ...state.loaded, [scope]: true } })
+  set({ requests: { ...state.requests, [scope]: await withUrls(list) }, loaded: { ...state.loaded, [scope]: true }, syncedAt: Date.now() })
 }
 
 async function upsert(scope: Scope, raw: Request) {
@@ -339,6 +340,7 @@ export const useRequests = () => useStore((s) => s.requests.citizen)
 export const useRequest = (id?: string) => useStore((s) => s.requests.citizen.find((r) => r.id === id))
 export const useAdminRequests = () => useStore((s) => s.requests.admin)
 export const useAdminRequest = (id?: string) => useStore((s) => s.requests.admin.find((r) => r.id === id))
+export const useSyncedAt = () => useStore((s) => s.syncedAt)
 export const useLoaded = (scope: Scope) => useStore((s) => s.loaded[scope])
 
 export interface NewRequestInput {

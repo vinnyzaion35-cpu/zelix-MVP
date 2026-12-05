@@ -1,209 +1,267 @@
-import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { ageDays } from '../components/format'
-import { StatusBadge } from '../components/ui'
-import { CATEGORIES, PRIORITY, SLA_DAYS } from '../data/constants'
-import { useAdminRequests as useRequests } from '../data/store'
-import type { CategoryId, Request } from '../data/types'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ageDays, relative } from '../components/format'
+import { CategoryIcon, IconAlert, IconArrowRight, IconCheck, IconClock, IconDownload, IconInbox, IconPulse } from '../components/Icons'
+import { PriorityBadge } from '../components/ui'
+import { CATEGORIES, STATUS, STATUS_FLOW } from '../data/constants'
+import { useAdmin, useAdminRequests } from '../data/store'
+import type { CategoryId } from '../data/types'
+import { HBars, Spark, VolumeChart } from './charts'
 import { exportCsv } from './export'
-import { isLate } from './filters'
+import { DAY, avg, dailySeries, fmtDays, isLate, isOpen, pct, recentActivity, resolutionDays, resolvedAt, sla, teamStats } from './metrics'
 
-const DAY = 86_400_000
 const PERIODS = [7, 30, 90]
 
-
-function LineChart({ list, days }: { list: Request[]; days: number }) {
-  const W = 480
-  const H = 230
-  const pad = { l: 36, r: 10, t: 10, b: 26 }
-  const start = Date.now() - days * DAY
-  const buckets = Math.min(days, 30)
-  const step = (days * DAY) / buckets
-  const series = useMemo(() => {
-    const total: number[] = []
-    const open: number[] = []
-    const solved: number[] = []
-    for (let i = 1; i <= buckets; i++) {
-      const t = start + i * step
-      const upTo = list.filter((r) => new Date(r.createdAt).getTime() <= t)
-      total.push(upTo.length)
-      const res = upTo.filter((r) => {
-        if (r.status !== 'resolvida') return false
-        const h = r.history.find((x) => x.title === 'Solicitação resolvida')
-        return h ? new Date(h.at).getTime() <= t : true
-      }).length
-      solved.push(res)
-      open.push(upTo.length - res)
-    }
-    return { total, open, solved }
-  }, [list, days]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const max = Math.max(5, ...series.total)
-  const niceMax = Math.ceil(max / 5) * 5
-  const x = (i: number) => pad.l + (i / (buckets - 1)) * (W - pad.l - pad.r)
-  const y = (v: number) => H - pad.b - (v / niceMax) * (H - pad.t - pad.b)
-  const path = (arr: number[]) => arr.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')
-  const ticks = Array.from({ length: 6 }, (_, i) => Math.round((niceMax / 5) * i))
-  const dateAt = (i: number) => new Date(start + (i + 1) * step).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '')
-
+export function Delta({ now, before, invert }: { now: number; before: number; invert?: boolean }) {
+  if (!before && !now) return <span className="ad-delta flat">sem variação</span>
+  if (!before) return <span className="ad-delta flat">sem base anterior</span>
+  const d = Math.round(((now - before) / before) * 100)
+  const good = invert ? d < 0 : d > 0
   return (
-    <figure className="linechart">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Evolução acumulada das solicitações">
-        {ticks.map((t) => (
-          <g key={t}>
-            <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} className="grid" />
-            <text x={pad.l - 6} y={y(t) + 3} textAnchor="end">{t}</text>
-          </g>
-        ))}
-        <path d={path(series.total)} className="ln ln-total" />
-        <path d={path(series.open)} className="ln ln-open" />
-        <path d={path(series.solved)} className="ln ln-solved" />
-        {[0, Math.floor((buckets - 1) / 2), buckets - 1].map((i) => (
-          <text key={i} x={x(i)} y={H - 6} textAnchor={i === 0 ? 'start' : i === buckets - 1 ? 'end' : 'middle'}>{dateAt(i)}</text>
-        ))}
-      </svg>
-      <figcaption className="chart-legend">
-        <span><i className="lg-total" /> Total</span>
-        <span><i className="lg-open" /> Em aberto</span>
-        <span><i className="lg-solved" /> Resolvidas</span>
-      </figcaption>
-    </figure>
-  )
-}
-
-function Bars({ rows }: { rows: { label: string; pct: number; to?: string }[] }) {
-  return (
-    <ul className="bars">
-      {rows.map((r) => (
-        <li key={r.label}>
-          {r.to ? <Link to={r.to}>{r.label} · {r.pct}%</Link> : <span>{r.label} · {r.pct}%</span>}
-          <div className="bar"><i style={{ width: `${r.pct}%` }} /></div>
-        </li>
-      ))}
-    </ul>
+    <span className={`ad-delta ${d === 0 ? 'flat' : good ? 'up' : 'down'}`}>
+      {d > 0 ? '▲' : d < 0 ? '▼' : '•'} {Math.abs(d)}% <small>vs. período anterior</small>
+    </span>
   )
 }
 
 export default function Overview() {
-  const all = useRequests()
-  const navigate = useNavigate()
+  const all = useAdminRequests()
+  const admin = useAdmin()!
   const [days, setDays] = useState(30)
 
   const since = Date.now() - days * DAY
-  const list = all.filter((r) => new Date(r.createdAt).getTime() >= since)
-  const prev = all.filter((r) => {
+  const prevSince = since - days * DAY
+  const created = all.filter((r) => new Date(r.createdAt).getTime() >= since)
+  const createdPrev = all.filter((r) => {
     const t = new Date(r.createdAt).getTime()
-    return t < since && t >= since - days * DAY
+    return t >= prevSince && t < since
   })
-  const delta = prev.length ? Math.round(((list.length - prev.length) / prev.length) * 100) : 0
-  const pending = list.filter((r) => r.status === 'recebida' || r.status === 'em_analise')
-  const notStarted = list.filter((r) => r.status === 'recebida').length
-  const progress = list.filter((r) => r.status === 'encaminhada' || r.status === 'em_andamento')
-  const finalStage = list.filter((r) => r.status === 'em_andamento').length
-  const solved = list.filter((r) => r.status === 'resolvida')
-  const pct = (n: number) => (list.length ? Math.round((n / list.length) * 100) : 0)
+  const solved = all.filter((r) => (resolvedAt(r) ?? 0) >= since)
+  const solvedPrev = all.filter((r) => {
+    const t = resolvedAt(r) ?? 0
+    return t >= prevSince && t < since
+  })
+  const open = all.filter(isOpen)
+  const late = open.filter(isLate)
+  const unassigned = open.filter((r) => !r.responsible)
+  const avgNow = avg(solved.map((r) => resolutionDays(r)!).filter((x) => x != null))
+  const avgPrev = avg(solvedPrev.map((r) => resolutionDays(r)!).filter((x) => x != null))
+  const series = dailySeries(all, days)
+  const spark = dailySeries(all, 14)
 
-  const late = all.filter(isLate)
-  const lateCritical = late.filter((r) => r.priority === 'critica').length
-  const oldest = late.reduce((m, r) => Math.max(m, ageDays(r.createdAt)), 0)
+  const attention = open
+    .filter((r) => isLate(r) || r.priority === 'critica' || sla(r).state === 'due')
+    .sort((a, b) => {
+      const sa = sla(a)
+      const sb = sla(b)
+      const score = (s: ReturnType<typeof sla>) => (s.state === 'late' ? 1000 + s.days : s.state === 'due' ? 500 - s.days : 0)
+      return score(sb) - score(sa) || ageDays(b.createdAt) - ageDays(a.createdAt)
+    })
+    .slice(0, 6)
 
+  const statusRows = STATUS_FLOW.filter((s) => s !== 'resolvida').map((s) => ({
+    key: s,
+    label: STATUS[s].label,
+    value: open.filter((r) => r.status === s).length,
+    to: `/admin/solicitacoes?status=${s}`,
+  }))
   const catRows = (Object.keys(CATEGORIES) as CategoryId[])
-    .map((c) => ({ c, n: list.filter((r) => r.category === c).length }))
-    .filter((x) => x.n > 0)
-    .sort((a, b) => b.n - a.n)
-  const top = catRows.slice(0, 4).map((x) => ({ label: CATEGORIES[x.c].area, pct: pct(x.n), to: `/admin/solicitacoes?cat=${x.c}` }))
-  const others = catRows.slice(4).reduce((s, x) => s + x.n, 0)
-  if (others) top.push({ label: 'Outros', pct: pct(others), to: '' })
-
+    .map((c) => ({
+      key: c,
+      label: (
+        <>
+          <span className="ad-cat-ico" style={{ '--c': CATEGORIES[c].color } as React.CSSProperties}><CategoryIcon id={c} size={12} /></span>
+          {CATEGORIES[c].area}
+        </>
+      ),
+      value: open.filter((r) => r.category === c).length,
+      to: `/admin/solicitacoes?cat=${c}`,
+    }))
+    .filter((x) => x.value > 0)
+    .sort((a, b) => b.value - a.value)
   const hoods = new Map<string, number>()
-  list.forEach((r) => hoods.set(r.neighborhood, (hoods.get(r.neighborhood) ?? 0) + 1))
-  const hoodRows = [...hoods.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([h, n]) => ({ label: h, pct: pct(n), to: `/admin/solicitacoes?bairro=${encodeURIComponent(h)}` }))
+  open.forEach((r) => hoods.set(r.neighborhood, (hoods.get(r.neighborhood) ?? 0) + 1))
+  const hoodRows = [...hoods.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([h, n]) => ({ key: h, label: h, value: n, to: `/admin/solicitacoes?bairro=${encodeURIComponent(h)}` }))
+  const teams = teamStats(all, since).sort((a, b) => b.open - a.open)
+  const activity = recentActivity(all, 8)
+
+  const hour = new Date().getHours()
+  const greet = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite'
+  const todayRaw = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+  const today = todayRaw.charAt(0).toUpperCase() + todayRaw.slice(1)
 
   return (
-    <main className="admin-page">
-      <header className="page-head">
-        <h1>Visão Geral</h1>
-        <p>Acompanhe as solicitações e a situação da infraestrutura municipal.</p>
-        <label className="select period">
-          <select value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Período">
+    <main className="ad-page">
+      <header className="ad-head">
+        <div>
+          <p className="ad-eyebrow">{today}</p>
+          <h1>
+            {greet}, {admin.name.split(' ')[0]}
+          </h1>
+          <p className="ad-head-sub">
+            {open.length} demandas em aberto · <span className={late.length ? 'txt-red' : ''}>{late.length} fora do prazo</span> · {unassigned.length} sem equipe atribuída
+          </p>
+        </div>
+        <div className="ad-head-actions">
+          <div className="ad-seg" role="group" aria-label="Período">
             {PERIODS.map((p) => (
-              <option key={p} value={p}>Período: Últimos {p} dias</option>
+              <button key={p} className={days === p ? 'on' : ''} onClick={() => setDays(p)} aria-pressed={days === p}>
+                {p} dias
+              </button>
             ))}
-          </select>
-        </label>
+          </div>
+          <button className="ad-btn" onClick={() => exportCsv(created, `zelix-${days}d.csv`)}>
+            <IconDownload size={17} /> Exportar
+          </button>
+          <Link to="/admin/triagem" className="ad-btn primary">
+            <IconInbox size={17} /> Triagem
+          </Link>
+        </div>
       </header>
 
-      <section className="kpis">
-        <Link to="/admin/solicitacoes" className="kpi k-blue">
-          <span>Total de solicitações</span>
-          <strong>{list.length.toLocaleString('pt-BR')}</strong>
-          <small>{delta >= 0 ? '+' : ''}{delta}% no período</small>
-        </Link>
-        <Link to="/admin/solicitacoes?status=recebida" className="kpi k-orange">
-          <span>Pendentes</span>
-          <strong>{pending.length}</strong>
-          <small>{notStarted} não iniciadas</small>
-        </Link>
-        <Link to="/admin/solicitacoes?status=em_andamento" className="kpi k-indigo">
-          <span>Em andamento</span>
-          <strong>{progress.length}</strong>
-          <small>{finalStage} em etapa final</small>
-        </Link>
-        <Link to="/admin/solicitacoes?status=resolvida" className="kpi k-green">
-          <span>Resolvidas</span>
-          <strong>{solved.length}</strong>
-          <small>{pct(solved.length)}% do total</small>
-        </Link>
-      </section>
-
-      <section className="grid-3">
-        <div className="panel chart-panel">
-          <h2>Gráfico das solicitações</h2>
-          <LineChart list={all} days={days} />
-        </div>
-        <div className="panel">
-          <h2>Categorias mais frequentes</h2>
-          {top.length ? <Bars rows={top} /> : <p className="muted">Sem dados no período.</p>}
-        </div>
-        <Link to="/admin/solicitacoes?atraso=1" className="panel late">
-          <h2>Demandas atrasadas</h2>
-          <strong className="late-num">{late.length}</strong>
-          <p>{lateCritical} críticas. Mais antiga: {oldest} dias.</p>
-          <small className="muted">Prazo: crítica {SLA_DAYS.critica}d · alta {SLA_DAYS.alta}d · média {SLA_DAYS.media}d · baixa {SLA_DAYS.baixa}d</small>
-        </Link>
-      </section>
-
-      <section className="grid-3">
-        <div className="panel">
-          <h2>Solicitações recentes</h2>
-          <div className="table-scroll"><table className="table compact">
-            <thead>
-              <tr><th>Protocolo</th><th>Descrição</th><th className="hide-sm">Bairro</th><th>Status</th></tr>
-            </thead>
-            <tbody>
-              {all.slice(0, 5).map((r) => (
-                <tr key={r.id} onClick={() => navigate(`/admin/solicitacoes/${r.id}`)} className="clickable">
-                  <td>{r.id}</td>
-                  <td>{r.title}</td>
-                  <td className="hide-sm">{r.neighborhood}</td>
-                  <td><StatusBadge status={r.status} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table></div>
-        </div>
-        <div className="panel">
-          <h2>Por bairro</h2>
-          <Bars rows={hoodRows} />
-        </div>
-        <div className="panel">
-          <h2>Atalhos</h2>
-          <div className="shortcuts-col">
-            <Link to="/admin/solicitacoes" className="btn btn-primary">Ver todas as solicitações</Link>
-            <Link to="/admin/mapa" className="btn btn-outline">Abrir mapa de ocorrências</Link>
-            <button className="btn btn-outline" onClick={() => exportCsv(list, `relatorio-zelix-${days}d.csv`)}>Baixar relatório (CSV)</button>
+      <section className="ad-kpis">
+        <Link to="/admin/solicitacoes" className="ad-kpi">
+          <span className="ad-kpi-label"><i className="ki blue"><IconPulse size={16} /></i> Novas no período</span>
+          <div className="ad-kpi-row">
+            <strong>{created.length}</strong>
+            <Spark values={spark.map((x) => x.novas)} />
           </div>
-          <p className="muted small">Prioridade crítica: {list.filter((r) => r.priority === 'critica').length} · {PRIORITY.critica.label.toLowerCase()}s em aberto: {list.filter((r) => r.priority === 'critica' && r.status !== 'resolvida').length}</p>
+          <Delta now={created.length} before={createdPrev.length} invert />
+        </Link>
+        <Link to="/admin/solicitacoes" className="ad-kpi">
+          <span className="ad-kpi-label"><i className="ki indigo"><IconClock size={16} /></i> Em aberto</span>
+          <div className="ad-kpi-row"><strong>{open.length}</strong></div>
+          <span className="ad-kpi-foot">{unassigned.length} sem equipe · {open.filter((r) => r.status === 'em_andamento').length} em campo</span>
+        </Link>
+        <Link to="/admin/solicitacoes?atraso=1" className={`ad-kpi ${late.length ? 'alert' : ''}`}>
+          <span className="ad-kpi-label"><i className="ki red"><IconAlert size={16} /></i> Fora do prazo</span>
+          <div className="ad-kpi-row"><strong>{late.length}</strong></div>
+          <span className="ad-kpi-foot">{late.filter((r) => r.priority === 'critica').length} críticas · {pct(late.length, open.length)}% do aberto</span>
+        </Link>
+        <Link to="/admin/solicitacoes?status=resolvida" className="ad-kpi">
+          <span className="ad-kpi-label"><i className="ki green"><IconCheck size={16} /></i> Resolvidas no período</span>
+          <div className="ad-kpi-row">
+            <strong>{solved.length}</strong>
+            <Spark values={spark.map((x) => x.resolvidas)} />
+          </div>
+          <Delta now={solved.length} before={solvedPrev.length} />
+        </Link>
+        <Link to="/admin/relatorios" className="ad-kpi">
+          <span className="ad-kpi-label"><i className="ki gray"><IconClock size={16} /></i> Tempo médio de resolução</span>
+          <div className="ad-kpi-row"><strong className="sm">{fmtDays(avgNow)}</strong></div>
+          {avgNow != null && avgPrev != null ? <Delta now={avgNow} before={avgPrev} invert /> : <span className="ad-kpi-foot">das resolvidas no período</span>}
+        </Link>
+      </section>
+
+      <section className="ad-grid g-2-1">
+        <div className="ad-card">
+          <div className="ad-card-head">
+            <div>
+              <h2>Entrada x resolução</h2>
+              <p>Solicitações novas e resolvidas por dia, últimos {days} dias</p>
+            </div>
+          </div>
+          <VolumeChart rows={series} />
+        </div>
+        <div className="ad-card">
+          <div className="ad-card-head">
+            <div>
+              <h2>Precisa de atenção</h2>
+              <p>Atrasadas, vencendo ou críticas</p>
+            </div>
+            <Link to="/admin/solicitacoes?atraso=1" className="ad-link">Ver todas <IconArrowRight size={14} /></Link>
+          </div>
+          {attention.length === 0 ? (
+            <div className="ad-empty"><IconCheck size={22} /> Nenhuma demanda crítica ou atrasada. Bom trabalho!</div>
+          ) : (
+            <ul className="ad-attn">
+              {attention.map((r) => {
+                const s = sla(r)
+                return (
+                  <li key={r.id}>
+                    <Link to={`/admin/solicitacoes/${r.id}`}>
+                      <span className="ad-cat-ico lg" style={{ '--c': CATEGORIES[r.category].color } as React.CSSProperties}><CategoryIcon id={r.category} size={15} /></span>
+                      <span className="ad-attn-main">
+                        <strong>{r.title}</strong>
+                        <small>{r.id} · {r.neighborhood}</small>
+                      </span>
+                      <span className="ad-attn-side">
+                        <span className={`ad-sla ${s.state}`}>{s.label}</span>
+                        <PriorityBadge priority={r.priority} />
+                      </span>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </div>
+      </section>
+
+      <section className="ad-grid g-3">
+        <div className="ad-card">
+          <div className="ad-card-head"><div><h2>Abertas por etapa</h2><p>Onde as demandas estão paradas</p></div></div>
+          <HBars rows={statusRows} />
+        </div>
+        <div className="ad-card">
+          <div className="ad-card-head"><div><h2>Abertas por categoria</h2><p>Tipos de problema mais frequentes</p></div></div>
+          {catRows.length ? <HBars rows={catRows} /> : <div className="ad-empty">Sem demandas em aberto.</div>}
+        </div>
+        <div className="ad-card">
+          <div className="ad-card-head"><div><h2>Bairros com mais demandas</h2><p>Em aberto, por bairro</p></div></div>
+          {hoodRows.length ? <HBars rows={hoodRows} /> : <div className="ad-empty">Sem demandas em aberto.</div>}
+        </div>
+      </section>
+
+      <section className="ad-grid g-1-1">
+        <div className="ad-card">
+          <div className="ad-card-head">
+            <div><h2>Carga das equipes</h2><p>Abertas por equipe responsável</p></div>
+            <Link to="/admin/equipes" className="ad-link">Detalhes <IconArrowRight size={14} /></Link>
+          </div>
+          <div className="ad-table-wrap">
+            <table className="ad-table">
+              <thead>
+                <tr><th>Equipe</th><th className="num">Abertas</th><th className="num">Atrasadas</th><th className="num">Resolvidas</th></tr>
+              </thead>
+              <tbody>
+                {teams.map((t) => (
+                  <tr key={t.team}>
+                    <td><Link to={`/admin/solicitacoes?resp=${encodeURIComponent(t.team)}`} className="ad-row-link">{t.team}</Link></td>
+                    <td className="num">{t.open}</td>
+                    <td className={`num ${t.late ? 'txt-red' : ''}`}>{t.late}</td>
+                    <td className="num">{t.solved}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div className="ad-card">
+          <div className="ad-card-head"><div><h2>Atividade recente</h2><p>Últimas movimentações registradas</p></div></div>
+          {activity.length === 0 ? (
+            <div className="ad-empty">Nenhuma atividade ainda.</div>
+          ) : (
+            <ol className="ad-feed">
+              {activity.map(({ r, h }) => (
+                <li key={`${r.id}-${h.id}`} className={h.internal ? 'internal' : ''}>
+                  <span className="ad-feed-dot" />
+                  <div>
+                    <Link to={`/admin/solicitacoes/${r.id}`}>
+                      <strong>{h.title}</strong> <span className="muted">· {r.id}</span>
+                    </Link>
+                    <small>
+                      {h.author} · {relative(h.at)}
+                      {h.internal && <em className="ad-tag">interno</em>}
+                    </small>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
         </div>
       </section>
     </main>

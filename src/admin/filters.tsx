@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ageDays } from '../components/format'
-import { CATEGORIES, NEIGHBORHOODS, PRIORITY, SLA_DAYS, STATUS, STATUS_FLOW, TEAMS } from '../data/constants'
+import { CATEGORIES, NEIGHBORHOODS, PRIORITY, STATUS, STATUS_FLOW, TEAMS } from '../data/constants'
+import { IconX } from '../components/Icons'
+import { isLate } from './metrics'
 import type { CategoryId, Priority, Request } from '../data/types'
 
 export const PERIODS = [
@@ -11,13 +12,10 @@ export const PERIODS = [
   { id: 'all', label: 'Todo o período' },
 ]
 
-const KEYS = ['q', 'status', 'cat', 'bairro', 'prio', 'periodo', 'resp', 'atraso'] as const
+const KEYS = ['q', 'status', 'cat', 'bairro', 'prio', 'periodo', 'resp', 'atraso', 'ordem'] as const
 type Key = (typeof KEYS)[number]
 
-/** Não resolvida e fora do prazo da sua prioridade. */
-export function isLate(r: Request) {
-  return r.status !== 'resolvida' && ageDays(r.createdAt) > SLA_DAYS[r.priority]
-}
+export { isLate }
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
@@ -33,7 +31,7 @@ export function useFilters() {
     setParams(next, { replace: true })
   }
   const clear = () => setParams(new URLSearchParams(), { replace: true })
-  const active = KEYS.some((k) => params.get(k))
+  const active = KEYS.some((k) => k !== 'ordem' && params.get(k))
   return { get, set, clear, active, params, setParams }
 }
 
@@ -85,6 +83,45 @@ export function FilterBar({ withSearch, withResponsible, wideCategory }: { withS
       <Select label="Prioridade" value={get('prio')} onChange={(v) => set('prio', v)} options={(Object.keys(PRIORITY) as Priority[]).map((p) => ({ id: p, label: PRIORITY[p].label }))} />
       <Select label="Período" value={get('periodo')} onChange={(v) => set('periodo', v)} options={PERIODS} />
       {withResponsible && <Select label="Responsável" value={get('resp')} onChange={(v) => set('resp', v)} options={[{ id: '-', label: 'Sem responsável' }, ...TEAMS.map((t) => ({ id: t, label: t }))]} />}
+    </div>
+  )
+}
+
+/** Barra de filtros do painel (nova). `hide` remove campos que a página já controla. */
+export function AdFilters({ hide = [] }: { hide?: Key[] }) {
+  const { get, set, clear, active } = useFilters()
+  const sel = (k: Key, label: string, options: { id: string; label: string }[]) =>
+    hide.includes(k) ? null : (
+      <label className={`ad-select ${get(k) ? 'set' : ''}`}>
+        <select value={get(k)} onChange={(e) => set(k, e.target.value)} aria-label={label}>
+          <option value="">{label}</option>
+          {options.map((o) => (
+            <option key={o.id} value={o.id}>{o.label}</option>
+          ))}
+        </select>
+      </label>
+    )
+  return (
+    <div className="ad-filters">
+      {!hide.includes('q') && (
+        <input className="ad-input ad-filter-q" placeholder="Filtrar por protocolo, rua ou descrição" value={get('q')} onChange={(e) => set('q', e.target.value)} aria-label="Filtrar" />
+      )}
+      {sel('status', 'Status', STATUS_FLOW.map((s) => ({ id: s, label: STATUS[s].label })))}
+      {sel('cat', 'Categoria', (Object.keys(CATEGORIES) as CategoryId[]).map((c) => ({ id: c, label: CATEGORIES[c].area })))}
+      {sel('bairro', 'Bairro', NEIGHBORHOODS.map((n) => ({ id: n, label: n })))}
+      {sel('prio', 'Prioridade', (Object.keys(PRIORITY) as Priority[]).map((p) => ({ id: p, label: PRIORITY[p].label })))}
+      {sel('resp', 'Equipe', [{ id: '-', label: 'Sem equipe atribuída' }, ...TEAMS.map((t) => ({ id: t, label: t }))])}
+      {sel('periodo', 'Período', PERIODS)}
+      {!hide.includes('atraso') && (
+        <label className={`ad-toggle ${get('atraso') ? 'on' : ''}`}>
+          <input type="checkbox" checked={!!get('atraso')} onChange={(e) => set('atraso', e.target.checked ? '1' : '')} /> Só atrasadas
+        </label>
+      )}
+      {active && (
+        <button className="ad-clear" onClick={clear}>
+          <IconX size={14} /> Limpar
+        </button>
+      )}
     </div>
   )
 }

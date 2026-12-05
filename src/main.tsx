@@ -7,6 +7,9 @@ import AdminMap from './admin/AdminMap'
 import Overview from './admin/Overview'
 import RequestDetail from './admin/RequestDetail'
 import Requests from './admin/Requests'
+import Reports from './admin/Reports'
+import Teams from './admin/Teams'
+import Triage from './admin/Triage'
 import CitizenLayout from './citizen/CitizenLayout'
 import History from './citizen/History'
 import Home from './citizen/Home'
@@ -53,6 +56,9 @@ createRoot(document.getElementById('root')!).render(
           <Route path="solicitacoes" element={<Requests />} />
           <Route path="solicitacoes/:id" element={<RequestDetail />} />
           <Route path="mapa" element={<AdminMap />} />
+          <Route path="triagem" element={<Triage />} />
+          <Route path="equipes" element={<Teams />} />
+          <Route path="relatorios" element={<Reports />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

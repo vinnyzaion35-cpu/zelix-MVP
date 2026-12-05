@@ -60,6 +60,15 @@ export const IconLogout = make(<><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2
 export const IconDownload = make(<><path d="M12 4v11m-5-5 5 5 5-5" /><path d="M4 19h16" /></>)
 export const IconX = make(<path d="M6 6l12 12M18 6 6 18" />)
 export const IconCalendar = make(<><rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>)
+export const IconAlert = make(<><path d="M12 3.5 2.5 20h19z" /><path d="M12 10v4.5M12 17.5v.01" /></>)
+export const IconInbox = make(<><path d="M3 13.5 5.5 5h13l2.5 8.5V19a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19z" /><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5" /></>)
+export const IconUsers = make(<><circle cx="9" cy="8.5" r="3.2" /><path d="M3 19.5a6 6 0 0 1 12 0" /><path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.3a6 6 0 0 1 3.5 5.2" /></>)
+export const IconPrinter = make(<><path d="M7 9V3.5h10V9" /><rect x="3.5" y="9" width="17" height="8" rx="2" /><path d="M7 14h10v6.5H7z" /></>)
+export const IconExternal = make(<><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 19V7.5A1.5 1.5 0 0 1 5.5 6H10" /></>)
+export const IconMenu = make(<path d="M4 7h16M4 12h16M4 17h16" />)
+export const IconFlag = make(<><path d="M5 21V4" /><path d="M5 4h11l-2 4 2 4H5" /></>)
+export const IconSend = make(<><path d="M21 3 10 14" /><path d="M21 3l-7 18-4-7-7-4z" /></>)
+export const IconPulse = make(<path d="M3 12h4l3-7 4 14 3-7h4" />)
 export const IconRefresh = make(<><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8" /><path d="M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16" /><path d="M20 20v-4h-4" /></>)
 
 /* Ícones de categoria (traço mais grosso, estilo das telas de "Nova denúncia") */
