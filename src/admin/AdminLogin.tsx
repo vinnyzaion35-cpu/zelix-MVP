@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { safeFrom } from '../citizen/Login'
-import { IconEye, IconEyeOff, IconLock, IconUser } from '../components/Icons'
-import { Logo } from '../components/ui'
-import { CITY } from '../data/constants'
+import { Field, safeFrom } from '../citizen/Login'
+import { AuthLayout } from '../components/AuthLayout'
+import { IconEye, IconEyeOff, IconLock, IconMail } from '../components/Icons'
 import { loginAdmin, useAdmin, useAuthLoaded } from '../data/store'
 
 export default function AdminLogin() {
@@ -38,29 +37,22 @@ export default function AdminLogin() {
   }
 
   return (
-    <div className="admin-login">
-      <div className="admin-login-brand">
-        <Logo size={72} sub="Prefeituras" />
-        <p>Painel de gestão de solicitações urbanas da Prefeitura de {CITY.name}.</p>
-      </div>
-      <form className="login-card" onSubmit={submit} noValidate>
-        <h1>Acesso da prefeitura</h1>
-        <label className="field-icon">
-          <IconUser size={20} />
-          <input type="email" inputMode="email" placeholder="E-mail institucional" aria-label="E-mail institucional" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={254} />
-        </label>
-        <label className="field-icon">
-          <IconLock size={20} />
-          <input type={show ? 'text' : 'password'} placeholder="Senha" aria-label="Senha" value={pwd} onChange={(e) => setPwd(e.target.value)} autoComplete="current-password" maxLength={128} />
+    <AuthLayout variant="admin" title="Acesso da prefeitura" subtitle="Use o e-mail e a senha da sua conta de gestor.">
+      <form className="auth-form" onSubmit={submit} noValidate>
+        <Field label="E-mail institucional" icon={<IconMail size={20} />}>
+          <input type="email" inputMode="email" placeholder="nome@prefeitura.gov.br" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={254} />
+        </Field>
+        <Field label="Senha" icon={<IconLock size={20} />}>
+          <input type={show ? 'text' : 'password'} placeholder="Sua senha" value={pwd} onChange={(e) => setPwd(e.target.value)} autoComplete="current-password" maxLength={128} />
           <button type="button" className="icon-btn" onClick={() => setShow((s) => !s)} aria-label={show ? 'Ocultar senha' : 'Mostrar senha'}>
             {show ? <IconEyeOff size={20} /> : <IconEye size={20} />}
           </button>
-        </label>
+        </Field>
         {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="btn btn-primary btn-lg" disabled={busy}>{busy ? 'Aguarde…' : 'Entrar no painel'}</button>
-        <p className="hint">Acesso restrito a servidores autorizados. Por segurança, o painel desconecta após 30 minutos sem uso.</p>
-        <Link to="/" className="link small center">← Voltar</Link>
+        <button className="btn btn-primary btn-lg btn-block" disabled={busy}>{busy ? 'Aguarde…' : 'Entrar no painel'}</button>
+        <p className="auth-note"><IconLock size={16} /> Acesso restrito a servidores autorizados. O painel desconecta após 30 minutos sem uso.</p>
+        <p className="auth-switch"><Link to="/" className="link">← Voltar ao início</Link></p>
       </form>
-    </div>
+    </AuthLayout>
   )
 }

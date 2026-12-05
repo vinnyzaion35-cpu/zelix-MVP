@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { IconClipboard, IconGrid, IconLogout, IconMap, IconSearch } from '../components/Icons'
 import { Avatar, Logo } from '../components/ui'
+import { AuthLayout } from '../components/AuthLayout'
 import { logoutAdmin, useAdmin, useAuthLoaded, useCitizen, useIdleLogout, useSync } from '../data/store'
 
 export default function AdminLayout() {
@@ -18,16 +19,11 @@ export default function AdminLayout() {
   if (!authLoaded) return <div className="boot" aria-busy="true" />
   if (someone && !admin)
     return (
-      <div className="admin-login">
-        <div className="admin-login-brand">
-          <Logo size={72} sub="Prefeituras" />
+      <AuthLayout variant="admin" title="Sem acesso" subtitle={<>A conta <strong>{someone.email}</strong> não tem permissão para o painel da prefeitura.</>}>
+        <div className="auth-form">
+          <button className="btn btn-primary btn-lg btn-block" onClick={() => logoutAdmin()}>Entrar com outra conta</button>
         </div>
-        <div className="login-card">
-          <h1>Sem acesso</h1>
-          <p className="auth-text">A conta <strong>{someone.email}</strong> não tem permissão para o painel da prefeitura.</p>
-          <button className="btn btn-primary btn-lg" onClick={() => logoutAdmin()}>Entrar com outra conta</button>
-        </div>
-      </div>
+      </AuthLayout>
     )
   if (!admin) return <Navigate to="/admin/login" replace state={{ from: loc.pathname }} />
 

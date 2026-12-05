@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { IconEye, IconEyeOff, IconLock, IconUser } from '../components/Icons'
-import { Logo } from '../components/ui'
+import { AuthLayout } from '../components/AuthLayout'
+import { IconEye, IconEyeOff, IconLock, IconMail, IconUser } from '../components/Icons'
 import { loginCitizen, registerCitizen, requestPasswordReset, setNewPassword, useCitizen, useRecovery } from '../data/store'
 
 /** Só aceita redirecionar para telas do próprio app. */
@@ -53,30 +53,26 @@ export default function Login({ mode = 'login' }: { mode?: 'login' | 'register' 
           Enviamos um link de confirmação para <strong>{id.trim()}</strong>. Abra o e-mail <strong>neste aparelho</strong> e toque no link para ativar sua conta.
         </p>
         <p className="hint">Não chegou? Confira a caixa de spam ou tente criar a conta de novo em alguns minutos.</p>
-        <Link to="/app/login" className="btn btn-primary btn-lg">Ir para o login</Link>
+        <Link to="/app/login" className="btn btn-primary btn-lg btn-block">Ir para o login</Link>
       </AuthShell>
     )
 
   return (
-    <div className="login">
-      <div className="login-top">
-        <Logo size={64} />
-      </div>
-      <form className="login-card" onSubmit={submit} noValidate>
-        <h1>{mode === 'login' ? 'Entrar' : 'Criar conta'}</h1>
+    <AuthLayout
+      title={mode === 'login' ? 'Bem-vindo de volta' : 'Crie sua conta'}
+      subtitle={mode === 'login' ? 'Entre para denunciar e acompanhar as solicitações da sua cidade.' : 'É grátis e leva menos de um minuto.'}
+    >
+      <form className="auth-form" onSubmit={submit} noValidate>
         {mode === 'register' && (
-          <label className="field-icon">
-            <IconUser size={20} />
-            <input placeholder="Nome completo" aria-label="Nome completo" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} />
-          </label>
+          <Field label="Nome completo" icon={<IconUser size={20} />}>
+            <input placeholder="Como você quer ser chamado" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} />
+          </Field>
         )}
-        <label className="field-icon">
-          <IconUser size={20} />
+        <Field label="E-mail" icon={<IconMail size={20} />}>
           <input
             type="email"
             inputMode="email"
-            placeholder="E-mail"
-            aria-label="E-mail"
+            placeholder="voce@exemplo.com"
             value={id}
             onChange={(e) => setId(e.target.value)}
             autoComplete={mode === 'login' ? 'username' : 'email'}
@@ -84,26 +80,26 @@ export default function Login({ mode = 'login' }: { mode?: 'login' | 'register' 
             spellCheck={false}
             maxLength={254}
           />
-        </label>
-        <label className="field-icon">
-          <IconLock size={20} />
-          <input type={show ? 'text' : 'password'} placeholder="Senha" aria-label="Senha" maxLength={128} value={pwd} onChange={(e) => setPwd(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
+        </Field>
+        <Field
+          label="Senha"
+          icon={<IconLock size={20} />}
+          aside={mode === 'login' ? <Link to="/app/esqueci" className="auth-forgot">Esqueceu a senha?</Link> : undefined}
+          hint={mode === 'register' ? 'Mínimo de 8 caracteres, com letras e números.' : undefined}
+        >
+          <input type={show ? 'text' : 'password'} placeholder={mode === 'login' ? 'Sua senha' : 'Crie uma senha'} maxLength={128} value={pwd} onChange={(e) => setPwd(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
           <button type="button" className="icon-btn" onClick={() => setShow((s) => !s)} aria-label={show ? 'Ocultar senha' : 'Mostrar senha'}>
             {show ? <IconEyeOff size={20} /> : <IconEye size={20} />}
           </button>
-        </label>
-        {mode === 'login' && <Link to="/app/esqueci" className="link right">Esqueceu a senha?</Link>}
+        </Field>
         {error && <p className="form-error" role="alert">{error}</p>}
-        {mode === 'register' && <p className="hint left">Mínimo de 8 caracteres, com letras e números.</p>}
-        <button className="btn btn-primary btn-lg" type="submit" disabled={busy}>
+        <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={busy}>
           {busy ? 'Aguarde…' : mode === 'login' ? 'Entrar' : 'Criar conta'}
         </button>
-        <p className="login-foot">
+        <p className="auth-switch">
           {mode === 'login' ? (
             <>
-              Ainda não tem uma conta?
-              <br />
-              <Link to="/app/cadastro" className="link">Criar conta</Link>
+              Ainda não tem conta? <Link to="/app/cadastro" className="link">Criar conta grátis</Link>
             </>
           ) : (
             <>
@@ -112,21 +108,32 @@ export default function Login({ mode = 'login' }: { mode?: 'login' | 'register' 
           )}
         </p>
       </form>
+    </AuthLayout>
+  )
+}
+
+/** Campo com rótulo visível, ícone e (opcional) link ao lado do rótulo e dica abaixo. */
+export function Field({ label, icon, aside, hint, children }: { label: string; icon: React.ReactNode; aside?: React.ReactNode; hint?: string; children: React.ReactNode }) {
+  return (
+    <div className="auth-field">
+      <div className="auth-label-row">
+        <span className="auth-label">{label}</span>
+        {aside}
+      </div>
+      <label className="auth-input" aria-label={label}>
+        {icon}
+        {children}
+      </label>
+      {hint && <small className="auth-hint">{hint}</small>}
     </div>
   )
 }
 
 function AuthShell({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="login">
-      <div className="login-top">
-        <Logo size={64} />
-      </div>
-      <div className="login-card">
-        <h1>{title}</h1>
-        {children}
-      </div>
-    </div>
+    <AuthLayout title={title}>
+      <div className="auth-form">{children}</div>
+    </AuthLayout>
   )
 }
 
@@ -139,16 +146,13 @@ export function ForgotPassword() {
     return (
       <AuthShell title="Verifique seu e-mail">
         <p className="auth-text">Se existir uma conta com esse e-mail, enviamos um link para criar uma nova senha. Abra o link <strong>neste aparelho</strong>.</p>
-        <Link to="/app/login" className="btn btn-primary btn-lg">Voltar ao login</Link>
+        <Link to="/app/login" className="btn btn-primary btn-lg btn-block">Voltar ao login</Link>
       </AuthShell>
     )
   return (
-    <div className="login">
-      <div className="login-top">
-        <Logo size={64} />
-      </div>
+    <AuthLayout title="Recuperar senha" subtitle="Informe o e-mail da sua conta. Vamos enviar um link para você criar uma nova senha.">
       <form
-        className="login-card"
+        className="auth-form"
         noValidate
         onSubmit={async (e) => {
           e.preventDefault()
@@ -166,17 +170,14 @@ export function ForgotPassword() {
           }
         }}
       >
-        <h1>Recuperar senha</h1>
-        <p className="auth-text">Informe o e-mail da sua conta. Vamos enviar um link para você criar uma nova senha.</p>
-        <label className="field-icon">
-          <IconUser size={20} />
-          <input type="email" inputMode="email" placeholder="E-mail" aria-label="E-mail" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoCapitalize="none" spellCheck={false} maxLength={254} />
-        </label>
+        <Field label="E-mail" icon={<IconMail size={20} />}>
+          <input type="email" inputMode="email" placeholder="voce@exemplo.com" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoCapitalize="none" spellCheck={false} maxLength={254} />
+        </Field>
         {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="btn btn-primary btn-lg" disabled={busy}>{busy ? 'Aguarde…' : 'Enviar link'}</button>
-        <Link to="/app/login" className="link small center">← Voltar ao login</Link>
+        <button className="btn btn-primary btn-lg btn-block" disabled={busy}>{busy ? 'Aguarde…' : 'Enviar link'}</button>
+        <p className="auth-switch"><Link to="/app/login" className="link">← Voltar ao login</Link></p>
       </form>
-    </div>
+    </AuthLayout>
   )
 }
 
@@ -192,16 +193,13 @@ export function NewPassword() {
     return (
       <AuthShell title="Link expirado">
         <p className="auth-text">Este link de recuperação não é mais válido. Peça um novo e abra no mesmo aparelho em que fez o pedido.</p>
-        <Link to="/app/esqueci" className="btn btn-primary btn-lg">Pedir novo link</Link>
+        <Link to="/app/esqueci" className="btn btn-primary btn-lg btn-block">Pedir novo link</Link>
       </AuthShell>
     )
   return (
-    <div className="login">
-      <div className="login-top">
-        <Logo size={64} />
-      </div>
+    <AuthLayout title="Nova senha" subtitle="Os outros aparelhos conectados à sua conta serão desconectados.">
       <form
-        className="login-card"
+        className="auth-form"
         noValidate
         onSubmit={async (e) => {
           e.preventDefault()
@@ -220,19 +218,15 @@ export function NewPassword() {
           }
         }}
       >
-        <h1>Nova senha</h1>
-        <label className="field-icon">
-          <IconLock size={20} />
-          <input type="password" placeholder="Nova senha" aria-label="Nova senha" autoComplete="new-password" maxLength={128} value={pwd} onChange={(e) => setPwd(e.target.value)} />
-        </label>
-        <label className="field-icon">
-          <IconLock size={20} />
-          <input type="password" placeholder="Confirme a nova senha" aria-label="Confirme a nova senha" autoComplete="new-password" maxLength={128} value={confirmPwd} onChange={(e) => setConfirmPwd(e.target.value)} />
-        </label>
-        <p className="hint left">Mínimo de 8 caracteres, com letras e números. Os outros aparelhos serão desconectados.</p>
+        <Field label="Nova senha" icon={<IconLock size={20} />} hint="Mínimo de 8 caracteres, com letras e números.">
+          <input type="password" placeholder="Crie uma senha" autoComplete="new-password" maxLength={128} value={pwd} onChange={(e) => setPwd(e.target.value)} />
+        </Field>
+        <Field label="Confirme a nova senha" icon={<IconLock size={20} />}>
+          <input type="password" placeholder="Repita a senha" autoComplete="new-password" maxLength={128} value={confirmPwd} onChange={(e) => setConfirmPwd(e.target.value)} />
+        </Field>
         {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="btn btn-primary btn-lg" disabled={busy}>{busy ? 'Aguarde…' : 'Salvar nova senha'}</button>
+        <button className="btn btn-primary btn-lg btn-block" disabled={busy}>{busy ? 'Aguarde…' : 'Salvar nova senha'}</button>
       </form>
-    </div>
+    </AuthLayout>
   )
 }

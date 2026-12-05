@@ -19,6 +19,7 @@ export default function CitizenLayout() {
   if (!user && !isAuthPage && !isRecoveryPage) return <Navigate to="/app/login" replace state={{ from: loc.pathname }} />
   if (user && isAuthPage) return <Navigate to="/app" replace />
 
+  if (isAuthPage || isRecoveryPage) return <Outlet />
   const hideNav = HIDE_NAV.some((p) => loc.pathname.startsWith(p))
 
   return (

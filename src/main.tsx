@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { HashRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import AdminLayout from './admin/AdminLayout'
 import AdminLogin from './admin/AdminLogin'
 import AdminMap from './admin/AdminMap'
@@ -15,8 +15,7 @@ import MapPage from './citizen/MapPage'
 import NewReport from './citizen/NewReport'
 import Profile, { Achievements, ProfileSection, Ranking } from './citizen/Profile'
 import ReportDetail from './citizen/ReportDetail'
-import { Logo } from './components/ui'
-import { CITY } from './data/constants'
+import Landing from './Landing'
 import { loadSession } from './data/store'
 import '@fontsource/manrope/400.css'
 import '@fontsource/manrope/500.css'
@@ -27,30 +26,6 @@ import '@fontsource/mulish/700.css'
 import '@fontsource/mulish/800.css'
 import '@fontsource/mulish/900.css'
 import './styles.css'
-
-function Landing() {
-  return (
-    <div className="landing">
-      <Logo size={80} />
-      <h1>Sua cidade, mais conectada.</h1>
-      <p>
-        O cidadão aponta o problema. A prefeitura organiza, encaminha e resolve. Todo mundo acompanha.
-        <br />
-        Prefeitura de {CITY.name} - {CITY.uf}.
-      </p>
-      <div className="landing-cards">
-        <Link to="/app" className="landing-card">
-          <strong>App do cidadão</strong>
-          <span>Denuncie problemas, acompanhe o andamento e apoie a sua vizinhança.</span>
-        </Link>
-        <Link to="/admin" className="landing-card">
-          <strong>Painel da prefeitura</strong>
-          <span>Visão geral, gestão de solicitações, mapa e registro de resolução.</span>
-        </Link>
-      </div>
-    </div>
-  )
-}
 
 loadSession()
 
