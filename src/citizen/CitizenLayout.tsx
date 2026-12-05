@@ -21,6 +21,8 @@ export default function CitizenLayout() {
 
   if (isAuthPage || isRecoveryPage) return <Outlet />
   const hideNav = HIDE_NAV.some((p) => loc.pathname.startsWith(p))
+  // Na nova denúncia o menu some no celular (tela cheia), mas continua no computador.
+  const desktopNavOnly = loc.pathname.startsWith('/app/nova')
 
   return (
     <div className="phone-stage">
@@ -28,8 +30,8 @@ export default function CitizenLayout() {
         <div className={`phone-body ${hideNav ? '' : 'with-nav'}`}>
           <Outlet />
         </div>
-        {!hideNav && (
-          <nav className="tabbar" aria-label="Navegação principal">
+        {(!hideNav || desktopNavOnly) && (
+          <nav className={`tabbar ${hideNav ? 'desktop-only' : ''}`} aria-label="Navegação principal">
             <Link to="/app" className="tab-brand" aria-label="Zelix, início">
               <Logo size={30} />
             </Link>

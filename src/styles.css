@@ -682,7 +682,7 @@ img, svg, video { max-width: 100%; }
   .home-section, .history, .subpage-body, .wizard-body, .detail-body { padding-left: 24px; padding-right: 24px; }
   .hscroll { margin: 0 -24px; padding-left: 24px; padding-right: 24px; }
   .home-map { height: 300px; }
-  .wizard-map { height: 340px; }
+  .wizard-map { height: 300px; }
   .detail-photo { height: 340px; margin: 0 24px; }
   .banner { flex-basis: 48%; }
   .cat-grid { grid-template-columns: repeat(4, 1fr); }
@@ -948,4 +948,40 @@ img, svg, video { max-width: 100%; }
   .home-section:nth-of-type(2) .hscroll { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .home-section:nth-of-type(2) .mini-card { max-width: none; }
   .home-section:nth-of-type(2) .hscroll > :nth-child(n + 7) { display: none; }
+}
+
+/* ============ App do cidadão no computador: refinamentos ============ */
+.tabbar.desktop-only { display: none; }
+@media (min-width: 1024px) {
+  .tabbar.desktop-only { display: flex; }
+  .phone-body > .history, .phone-body > .detail, .phone-body > .subpage, .phone-body > .wizard, .phone-body > .profile { flex: none; }
+  .phone-body { padding-bottom: 40px; }
+
+  /* Nova denúncia */
+  .wizard { max-width: 1100px; min-height: 0; padding: 12px 12px 4px; }
+  .wizard-body { padding: 12px 32px; gap: 14px; }
+  .steps { padding: 8px 120px 4px; }
+  .steps::before { left: 140px; right: 140px; }
+  .wizard-map { height: 300px; }
+  .wizard-foot { grid-template-columns: 180px 240px; justify-content: end; padding: 18px 32px 26px; border-top: 1px solid var(--line); margin-top: 8px; }
+
+  /* Perfil */
+  .profile { max-width: 1100px; background: transparent; overflow: visible; display: flex; flex-direction: column; gap: 20px; }
+  .profile-head { border-radius: 20px; padding: 26px 32px; text-align: left; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(135deg, #0d3a8a, var(--navy) 60%, #061c47); box-shadow: var(--shadow); }
+  .profile-head .round-btn { position: static; }
+  .profile-card { border-radius: 20px; padding: 32px; box-shadow: var(--shadow); display: grid; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; gap: 10px 40px; align-items: start; }
+  .profile-card > * { max-width: none; }
+  .profile-card > .profile-avatar { grid-column: 1; grid-row: 1; margin-top: 0; justify-self: center; }
+  .profile-card > .profile-name, .profile-card > .name-form { grid-column: 1; grid-row: 2; justify-self: center; text-align: center; }
+  .profile-card > .profile-stats { grid-column: 1; grid-row: 3; margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .profile-card > .menu-list { grid-column: 2; grid-row: 1 / span 3; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .profile-card > .btn-ghost { grid-column: 2; grid-row: 4; justify-self: end; }
+  .menu-item { height: 76px; padding: 0 20px; border-radius: 14px; border: 1px solid var(--line); box-shadow: none; font-size: 17px; transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s; }
+  .menu-item:hover { border-color: var(--blue); box-shadow: var(--shadow); transform: translateY(-1px); }
+  .menu-item svg:first-child { width: 40px; height: 40px; padding: 9px; border-radius: 10px; background: var(--blue-50); color: var(--blue); }
+
+  /* Subpáginas (configurações, ranking, conquistas...) */
+  .subpage { padding: 8px 12px 12px; }
+  .subpage-body { padding: 8px 24px 20px; }
+  .subpage-body:has(.pwd-form) { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 20px; }
 }
