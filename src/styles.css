@@ -1834,3 +1834,18 @@ a.ad-kpi:hover { border-color: #c5d3ee; box-shadow: 0 8px 24px rgba(15, 23, 42, 
 .cam-done { justify-self: start; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--blue); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
 .cam-done:disabled { background: transparent; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .cam, .cam-flash { animation: none; } .cam-flash { display: none; } }
+
+/* ---------- Instalar o app ---------- */
+button.menu-item { width: 100%; background: #fff; font: inherit; font-weight: 600; color: inherit; text-align: left; cursor: pointer; }
+.inst-scrim { position: fixed; inset: 0; z-index: 2000; background: rgba(10, 20, 40, .5); display: flex; align-items: flex-end; justify-content: center; animation: cam-in .15s ease-out; }
+.inst-sheet { position: relative; width: 100%; max-width: 440px; background: #fff; border-radius: 22px 22px 0 0; padding: 26px 22px max(22px, env(safe-area-inset-bottom)); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+@media (min-width: 600px) { .inst-scrim { align-items: center; } .inst-sheet { border-radius: 22px; } }
+.inst-sheet img { border-radius: 16px; box-shadow: 0 4px 14px rgba(26, 92, 229, .2); }
+.inst-sheet h3 { margin: 4px 0 2px; font-size: 19px; }
+.inst-sheet ol { text-align: left; margin: 4px 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.45; }
+.inst-sheet .muted { font-size: 13px; margin: 0; }
+.inst-sheet .btn { width: 100%; margin-top: 6px; }
+.inst-x { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: #f1f3f7; display: grid; place-items: center; cursor: pointer; }
+.inst-key { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 4px; border-radius: 6px; background: #eef2f8; font-weight: 800; }
+.inst-text { margin: 0 0 6px; color: #5b6475; font-size: 15px; line-height: 1.45; }
+.inst-sheet .inst-later { margin-top: 0; }

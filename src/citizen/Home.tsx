@@ -4,6 +4,7 @@ import { IconBell, IconCamera, IconCheck, IconChevron, IconClock, IconDoc, IconH
 import { Photo, StatusBadge } from '../components/ui'
 import { CITY } from '../data/constants'
 import type { Status } from '../data/types'
+import { InstallPrompt } from '../pwa/InstallApp'
 import { useCitizen, useRequests } from '../data/store'
 
 /** Cores dos pinos no app do cidadão (visão simplificada dos status). */
@@ -65,6 +66,7 @@ export default function Home() {
         </div>
       </header>
 
+      <InstallPrompt />
       <div className="home-main">
         <button className="home-cta" onClick={() => navigate('/app/nova')}>
           <span className="home-cta-ico">

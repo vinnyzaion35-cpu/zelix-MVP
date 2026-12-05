@@ -5,6 +5,7 @@ import { IconArrowLeft, IconArrowRight, IconChat, IconGear, IconHeart, IconLock,
 import { Avatar, EmptyState } from '../components/ui'
 import { CITY } from '../data/constants'
 import { changePassword, logoutCitizen, reportError, updateCitizen, useCitizen, useRequests, ApiError } from '../data/store'
+import { InstallMenuItem } from '../pwa/InstallApp'
 import { RequestCard } from './History'
 
 export default function Profile() {
@@ -71,6 +72,7 @@ export default function Profile() {
           <Link to="/app/perfil/apoios" className="menu-item"><IconHeart size={22} /> Apoios dados <IconArrowRight size={20} /></Link>
           <Link to="/app/perfil/comentarios" className="menu-item"><IconChat size={22} /> Comentários <IconArrowRight size={20} /></Link>
           <Link to="/app/perfil/configuracoes" className="menu-item"><IconGear size={22} /> Configurações <IconArrowRight size={20} /></Link>
+          <InstallMenuItem />
         </nav>
         <button
           className="btn btn-ghost danger"
