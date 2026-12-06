@@ -29,10 +29,13 @@ type Props = {
   onChange: (v: string) => void
   max: number
   onError: (msg: string) => void
+  /** Campo de texto a focar quando o navegador não transcreve sozinho (usa o microfone do teclado). */
+  targetId?: string
 }
 
 /** Botão "Falar": transcreve a fala (português do Brasil) e escreve no campo de descrição. */
-export default function VoiceInput({ value, onChange, max, onError }: Props) {
+export default function VoiceInput({ value, onChange, max, onError, targetId }: Props) {
+  const [tip, setTip] = useState(false)
   const [listening, setListening] = useState(false)
   const [partial, setPartial] = useState('')
   const recRef = useRef<SR | null>(null)
@@ -112,7 +115,35 @@ export default function VoiceInput({ value, onChange, max, onError }: Props) {
     session()
   }
 
-  if (!supported) return null
+  // Sem reconhecimento de voz no navegador: abre o teclado e mostra como usar o microfone dele.
+  if (!supported) {
+    return (
+      <div className="voice">
+        <button
+          type="button"
+          className="voice-btn"
+          onClick={() => {
+            setTip(true)
+            const el = targetId ? (document.getElementById(targetId) as HTMLTextAreaElement | null) : null
+            el?.focus()
+          }}
+        >
+          <IconMic size={24} />
+          <span>
+            <strong>Falar em vez de escrever</strong>
+            <small>Toque, fale e o texto aparece sozinho</small>
+          </span>
+        </button>
+        {tip && (
+          <div className="voice-tip" role="status">
+            <strong>Use o microfone do teclado 🎤</strong>
+            <p>O teclado do celular abriu. Toque no ícone de <b>microfone</b> dele (normalmente no canto de cima ou ao lado da barra de espaço) e fale. O texto aparece escrito na caixa.</p>
+            <small>Dica: no Google Chrome o botão “Falar” funciona direto aqui no site.</small>
+          </div>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className={`voice ${listening ? 'on' : ''}`}>
