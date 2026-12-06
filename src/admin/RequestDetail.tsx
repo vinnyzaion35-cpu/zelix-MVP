@@ -7,6 +7,7 @@ import { Avatar, EmptyState, Photo, PriorityBadge, StatusBadge } from '../compon
 import { CATEGORIES, PRIORITY, SLA_DAYS, STATUS, STATUS_FLOW, STEP_LABELS, TEAMS } from '../data/constants'
 import { addUpdate, assignResponsible, forward, resolve, setPriority, setStatus, useAdminRequest, useLoaded, ApiError } from '../data/store'
 import type { Priority, Request, Resolution, Status } from '../data/types'
+import { Lightbox, ThumbStrip } from '../components/Gallery'
 import { sla } from './metrics'
 
 const SERVICES = ['Reparo realizado', 'Limpeza realizada', 'Substituição de equipamento', 'Poda realizada', 'Desobstrução realizada', 'Vistoria sem necessidade de serviço', 'Outro']
@@ -164,9 +165,7 @@ export default function RequestDetail() {
               {r.resolution.materials && <p className="muted">Materiais: {r.resolution.materials}</p>}
               <small className="muted">Concluída em {fmtDateFull(r.resolution.date + 'T12:00:00')}</small>
               {r.resolution.photos.length > 0 && (
-                <div className="ad-res-photos">
-                  {r.resolution.photos.map((p, i) => <img key={i} src={p} alt={`Evidência ${i + 1}`} />)}
-                </div>
+                <ThumbStrip photos={r.resolution.photos} className="ad-res-photos" />
               )}
             </section>
           ) : (
@@ -199,13 +198,21 @@ export default function RequestDetail() {
 
 function Gallery({ r }: { r: Request }) {
   const [i, setI] = useState(0)
+  const [open, setOpen] = useState(false)
   const photos = r.photos
   return (
     <div className="ad-gallery">
       <div className="ad-gallery-main">
-        <Photo src={photos[i]} category={r.category} alt={`Foto ${i + 1} de ${r.title}`} />
-        {photos.length > 0 && <span className="thumb-count">{i + 1}/{photos.length}</span>}
+        {photos.length ? (
+          <button type="button" className="ad-gallery-open" onClick={() => setOpen(true)} aria-label="Ver foto em tela cheia">
+            <Photo src={photos[i]} category={r.category} alt={`Foto ${i + 1} de ${r.title}`} />
+          </button>
+        ) : (
+          <Photo category={r.category} alt={r.title} />
+        )}
+        {photos.length > 0 && <span className="thumb-count">{i + 1}/{photos.length} · clique para ampliar</span>}
       </div>
+      {open && <Lightbox photos={photos} start={i} onClose={() => setOpen(false)} alt={r.title} />}
       {photos.length > 1 && (
         <div className="ad-gallery-thumbs">
           {photos.map((p, k) => (

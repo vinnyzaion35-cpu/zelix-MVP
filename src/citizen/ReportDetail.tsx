@@ -3,7 +3,8 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { fmtDateFull, relative } from '../components/format'
 import { CategoryIcon, IconArrowLeft, IconChat, IconHeart, IconPin, IconThumb } from '../components/Icons'
 import { CATEGORIES } from '../data/constants'
-import { Avatar, EmptyState, Photo, StatusBadge } from '../components/ui'
+import { PhotoCarousel, ThumbStrip } from '../components/Gallery'
+import { Avatar, EmptyState, StatusBadge } from '../components/ui'
 import { addComment, reportError, toggleLike, toggleSupport, useLoaded, useRequest } from '../data/store'
 
 export default function ReportDetail() {
@@ -11,7 +12,6 @@ export default function ReportDetail() {
   const r = useRequest(id)
   const navigate = useNavigate()
   const loc = useLocation()
-  const [photoIdx, setPhotoIdx] = useState(0)
   const [showComments, setShowComments] = useState(loc.hash === '#comentarios')
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
@@ -47,16 +47,7 @@ export default function ReportDetail() {
         <span className="id-chip">{r.id}</span>
       </div>
 
-      <div className="detail-photo">
-        <Photo src={r.photos[photoIdx]} category={r.category} alt={r.title} />
-        {r.photos.length > 1 && (
-          <div className="dots">
-            {r.photos.map((_, i) => (
-              <button key={i} className={i === photoIdx ? 'on' : ''} onClick={() => setPhotoIdx(i)} aria-label={`Foto ${i + 1}`} />
-            ))}
-          </div>
-        )}
-      </div>
+      <PhotoCarousel photos={r.photos} category={r.category} alt={r.title} className="detail-photo" />
 
       <div className="detail-body">
         <span className="rc-cat" style={{ '--c': CATEGORIES[r.category].color } as React.CSSProperties}>
@@ -102,11 +93,7 @@ export default function ReportDetail() {
             <p>{r.resolution.description}</p>
             <small className="muted">Concluído em {fmtDateFull(r.resolution.date + 'T12:00:00')}</small>
             {r.resolution.photos.length > 0 && (
-              <div className="res-photos">
-                {r.resolution.photos.map((p, i) => (
-                  <img key={i} src={p} alt={`Evidência ${i + 1}`} />
-                ))}
-              </div>
+              <ThumbStrip photos={r.resolution.photos} className="res-photos" />
             )}
           </div>
         )}
