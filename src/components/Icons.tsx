@@ -75,7 +75,7 @@ export const IconFlip = make(<><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-
 export const IconMic = make(<><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" /></>)
 export const IconStop = make(<rect x="6.5" y="6.5" width="11" height="11" rx="2.5" />)
 
-/* Ícones de categoria (traço mais grosso, estilo das telas de "Nova denúncia") */
+/* Ícones de categoria (traço mais grosso, estilo das telas de "Nova solicitação") */
 export const CategoryIcon = ({ id, size = 40 }: { id: CategoryId; size?: number }) => {
   const s = { width: size, height: size, viewBox: '0 0 48 48', fill: 'none', stroke: 'currentColor', strokeWidth: 2.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true }
   switch (id) {

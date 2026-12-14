@@ -39,7 +39,7 @@ export default function ReportDetail() {
         <button className="icon-btn" onClick={() => navigate(-1)} aria-label="Voltar">
           <IconArrowLeft size={24} />
         </button>
-        <h1>Detalhe da denúncia</h1>
+        <h1>Detalhe da solicitação</h1>
         <span style={{ width: 40 }} />
       </header>
       <div className="detail-meta">

@@ -74,7 +74,7 @@ export default function Home() {
             <IconPlus size={26} strokeWidth={2.6} />
           </span>
           <span className="home-cta-text">
-            <strong>Fazer uma reclamação</strong>
+            <strong>Nova solicitação</strong>
             <small>Buraco, iluminação, lixo, calçada e mais</small>
           </span>
           <IconChevron size={22} />

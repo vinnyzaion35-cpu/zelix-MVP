@@ -13,7 +13,7 @@ const COPY = {
     features: [
       { icon: IconPin, title: 'Denuncie em segundos', text: 'Foto, local no mapa e pronto.' },
       { icon: IconClock, title: 'Acompanhe o andamento', text: 'Veja quando a prefeitura analisa, encaminha e resolve.' },
-      { icon: IconThumb, title: 'Apoie seu bairro', text: 'Reforce as denúncias que também afetam você.' },
+      { icon: IconThumb, title: 'Apoie seu bairro', text: 'Reforce as solicitações que também afetam você.' },
     ],
   },
   admin: {
@@ -69,7 +69,7 @@ export function AuthLayout({ variant = 'citizen', title, subtitle, children }: {
 
 const STEPS = ['Recebida', 'Encaminhada', 'Em andamento', 'Resolvida']
 
-/** Cartão ilustrativo de uma denúncia e suas etapas (decorativo). */
+/** Cartão ilustrativo de uma solicitação e suas etapas (decorativo). */
 export function StatusPreview({ className = '', title = 'Buraco na rua', place = 'Centro · ZLX-24001', step = 2, icon: Icon = IconPin, tone = 'red' }: { className?: string; title?: string; place?: string; step?: number; icon?: typeof IconPin; tone?: 'red' | 'green' | 'blue' | 'orange' }) {
   const done = step >= STEPS.length - 1
   return (

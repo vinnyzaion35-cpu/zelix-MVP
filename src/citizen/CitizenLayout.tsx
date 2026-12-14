@@ -21,7 +21,7 @@ export default function CitizenLayout() {
 
   if (isAuthPage || isRecoveryPage) return <Outlet />
   const hideNav = HIDE_NAV.some((p) => loc.pathname.startsWith(p))
-  // Na nova denúncia o menu some no celular (tela cheia), mas continua no computador.
+  // Na nova solicitação o menu some no celular (tela cheia), mas continua no computador.
   const desktopNavOnly = loc.pathname.startsWith('/app/nova')
 
   return (
@@ -43,9 +43,9 @@ export default function CitizenLayout() {
               <IconMap size={24} />
               <span>Mapa</span>
             </NavLink>
-            <button className="tab-fab" aria-label="Nova denúncia" onClick={() => navigate('/app/nova')}>
+            <button className="tab-fab" aria-label="Nova solicitação" onClick={() => navigate('/app/nova')}>
               <IconPlus size={28} strokeWidth={2.4} />
-              <span className="fab-label">Nova denúncia</span>
+              <span className="fab-label">Nova solicitação</span>
             </button>
             <NavLink to="/app/solicitacoes" className="tab">
               <IconDoc size={24} />

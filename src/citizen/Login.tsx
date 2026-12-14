@@ -60,7 +60,7 @@ export default function Login({ mode = 'login' }: { mode?: 'login' | 'register' 
   return (
     <AuthLayout
       title={mode === 'login' ? 'Bem-vindo de volta' : 'Crie sua conta'}
-      subtitle={mode === 'login' ? 'Entre para denunciar e acompanhar as solicitações da sua cidade.' : 'É grátis e leva menos de um minuto.'}
+      subtitle={mode === 'login' ? 'Entre para registrar e acompanhar as solicitações da sua cidade.' : 'É grátis e leva menos de um minuto.'}
     >
       <form className="auth-form" onSubmit={submit} noValidate>
         {mode === 'register' && (

@@ -64,7 +64,7 @@ export default function Profile() {
           <h2 className="profile-name">{user.name}</h2>
         )}
         <div className="profile-stats">
-          <div><strong>{mine.length}</strong><small>Denúncias</small></div>
+          <div><strong>{mine.length}</strong><small>Solicitações</small></div>
           <div><strong>{supportsGiven}</strong><small>Apoios</small></div>
           <div><strong>{likesReceived}</strong><small>Curtidas</small></div>
         </div>
@@ -210,7 +210,7 @@ export function Ranking() {
   const max = rows[0]?.score ?? 1
   return (
     <SubPage title="Ranking de bairros">
-      <p className="muted">Pontuação = denúncias × 10 + apoios recebidos.</p>
+      <p className="muted">Pontuação = solicitações × 10 + apoios recebidos.</p>
       <ol className="ranking">
         {rows.map((r, i) => (
           <li key={r.name} className="card">
@@ -218,7 +218,7 @@ export function Ranking() {
             <div className="rank-body">
               <strong>{r.name}</strong>
               <div className="bar"><i style={{ width: `${(r.score / max) * 100}%` }} /></div>
-              <small className="muted">{r.total} denúncias · {r.supports} apoios · {r.solved} resolvidas</small>
+              <small className="muted">{r.total} solicitações · {r.supports} apoios · {r.solved} resolvidas</small>
             </div>
             <strong className="rank-score">{r.score}</strong>
           </li>
@@ -236,9 +236,9 @@ export function Achievements() {
   const solved = mine.filter((r) => r.status === 'resolvida').length
   const hoods = new Set(mine.map((r) => r.neighborhood)).size
   const medals = [
-    { name: 'Primeira denúncia', desc: 'Fez sua primeira denúncia', got: mine.length >= 1, progress: `${Math.min(mine.length, 1)}/1` },
-    { name: 'Olho vivo', desc: 'Fez 5 denúncias', got: mine.length >= 5, progress: `${Math.min(mine.length, 5)}/5` },
-    { name: 'Problema resolvido', desc: 'Teve uma denúncia resolvida', got: solved >= 1, progress: `${Math.min(solved, 1)}/1` },
+    { name: 'Primeira solicitação', desc: 'Fez sua primeira solicitação', got: mine.length >= 1, progress: `${Math.min(mine.length, 1)}/1` },
+    { name: 'Olho vivo', desc: 'Fez 5 solicitações', got: mine.length >= 5, progress: `${Math.min(mine.length, 5)}/5` },
+    { name: 'Problema resolvido', desc: 'Teve uma solicitação resolvida', got: solved >= 1, progress: `${Math.min(solved, 1)}/1` },
     { name: 'Bom vizinho', desc: 'Apoiou 10 solicitações', got: supports >= 10, progress: `${Math.min(supports, 10)}/10` },
     { name: 'Voz ativa', desc: 'Comentou 3 vezes', got: comments >= 3, progress: `${Math.min(comments, 3)}/3` },
     { name: 'Explorador', desc: 'Denunciou em 3 bairros diferentes', got: hoods >= 3, progress: `${Math.min(hoods, 3)}/3` },

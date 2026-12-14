@@ -230,7 +230,7 @@ export default function NewReport() {
         <div className="success-ico">
           <IconCheck size={56} strokeWidth={2.6} />
         </div>
-        <h1>Denúncia enviada!</h1>
+        <h1>Solicitação enviada!</h1>
         <p>
           Protocolo <strong>{done}</strong>. A prefeitura foi notificada e você vai acompanhar cada etapa por aqui.
         </p>
@@ -250,7 +250,7 @@ export default function NewReport() {
         <button className="icon-btn" onClick={back} aria-label="Voltar">
           <IconArrowLeft size={24} />
         </button>
-        <h1>Nova denúncia</h1>
+        <h1>Nova solicitação</h1>
         <span style={{ width: 40 }} />
       </header>
       <Steps step={step} />
@@ -382,7 +382,7 @@ export default function NewReport() {
 
       <footer className="wizard-foot">
         <button className="btn btn-outline btn-lg" onClick={back}>Voltar</button>
-        <button className="btn btn-primary btn-lg" onClick={next} disabled={sending}>{sending ? 'Enviando…' : step === 3 ? 'Enviar denúncia' : 'Continuar'}</button>
+        <button className="btn btn-primary btn-lg" onClick={next} disabled={sending}>{sending ? 'Enviando…' : step === 3 ? 'Enviar solicitação' : 'Continuar'}</button>
       </footer>
     </div>
   )

@@ -126,7 +126,7 @@ export default function History() {
     <div className="history">
       <header className="history-head">
         <h1 className="page-title">Solicitações</h1>
-        <p className="page-sub">Acompanhe suas denúncias e o que está acontecendo na cidade.</p>
+        <p className="page-sub">Acompanhe suas solicitações e o que está acontecendo na cidade.</p>
       </header>
       <div className="segmented">
         <button className={scope === 'mine' ? 'on' : ''} onClick={() => setScope('mine')}>Minhas</button>
@@ -141,7 +141,7 @@ export default function History() {
       </div>
       {groups.length === 0 && (
         <EmptyState title="Nada por aqui ainda">
-          <Link to="/app/nova" className="link">Fazer uma denúncia</Link>
+          <Link to="/app/nova" className="link">Fazer uma solicitação</Link>
         </EmptyState>
       )}
       <div className="history-groups">
