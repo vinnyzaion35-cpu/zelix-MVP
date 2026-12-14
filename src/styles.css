@@ -682,8 +682,6 @@ img, svg, video { max-width: 100%; }
   .login-card { max-width: 440px; }
   .medals { grid-template-columns: repeat(3, 1fr); }
   .profile-card > * { max-width: 560px; }
-  .history-groups { column-count: 2; column-gap: 16px; }
-  .history-groups section { break-inside: avoid; }
   .pg-text strong { font-size: 11px; }
   .pg-text small { font-size: 10px; }
 }
@@ -710,8 +708,6 @@ img, svg, video { max-width: 100%; }
   /* Páginas de conteúdo em cartão central */
   .history, .detail, .subpage, .wizard, .success { max-width: 860px; width: 100%; margin: 24px auto 0; border-radius: 20px; box-shadow: var(--shadow); background: #fff; min-height: 0; }
   .history { padding: 24px 28px; max-width: 1100px; }
-  .history-groups { column-count: 2; column-gap: 20px; }
-  .history-groups section { break-inside: avoid; }
 
   /* Detalhe: foto ao lado das informações */
   .detail { max-width: 1100px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-areas: 'head head' 'meta meta' 'photo body'; column-gap: 8px; align-items: start; }
@@ -1910,3 +1906,25 @@ button.menu-item { width: 100%; background: #fff; font: inherit; font-weight: 60
 .thumb-open img { display: block; }
 .ad-gallery-open { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
 .ad-gallery-open .photo { width: 100%; height: 100%; }
+
+/* Solicitações em cards: foto grande em cima, informações embaixo */
+.rc-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.rc-grid .rc { margin-bottom: 0; }
+.rc { padding: 0; gap: 0; overflow: hidden; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.rc:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(16, 24, 40, 0.1); }
+.rc-main { flex-direction: column; gap: 0; }
+.rc-media { position: relative; aspect-ratio: 16 / 10; background: #eef2f7; overflow: hidden; }
+.rc-media > .photo { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s ease; }
+.rc:hover .rc-media > .photo { transform: scale(1.03); }
+.rc-media > .photo-ph svg { width: 56px; height: 56px; }
+.rc-media .rc-cat { position: absolute; left: 10px; top: 10px; background: #fff; box-shadow: 0 2px 8px rgba(16, 24, 40, 0.15); padding: 5px 10px; font-size: 11.5px; }
+.rc-count { position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: #fff; background: rgba(15, 23, 42, 0.6); padding: 3px 8px; border-radius: 999px; }
+.rc-main .rc-info { padding: 12px 14px 4px; gap: 4px; }
+.rc-title { font-size: 16.5px; }
+.rc > .rc-progress { margin: 10px 14px 0; }
+.rc > .rc-actions { margin: 10px 0 0; padding: 8px 10px 10px; }
+@media (min-width: 640px) { .rc-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1024px) { .rc-grid { grid-template-columns: repeat(3, 1fr); gap: 18px; } }
+.rc-media > .photo-ph { display: flex; align-items: center; justify-content: center; }
+.rc-grid .rc { height: 100%; }
+.rc-main { flex: 1; }

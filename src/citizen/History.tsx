@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { distanceKm, fmtDateTime, fmtDayHeader } from '../components/format'
-import { CategoryIcon, IconChat, IconCheck, IconClock, IconGrid, IconHeart, IconInfo, IconNav, IconPin, IconThumb } from '../components/Icons'
+import { CategoryIcon, IconChat, IconCheck, IconClock, IconGrid, IconHeart, IconImage, IconInfo, IconNav, IconPin, IconThumb } from '../components/Icons'
 import { EmptyState, Photo } from '../components/ui'
 import { CATEGORIES, CITY } from '../data/constants'
 import { toggleLike, toggleSupport, useRequests } from '../data/store'
@@ -66,14 +66,18 @@ export function RequestCard({ r }: { r: Request }) {
   return (
     <article className="rc">
       <Link to={`/app/solicitacao/${r.id}`} className="rc-main">
-        <div className="rc-thumb">
+        <div className="rc-media">
           <Photo src={r.photos[0]} category={r.category} alt="" />
-          {r.photos.length > 1 && <span className="thumb-count">{r.photos.length}</span>}
-        </div>
-        <div className="rc-info">
           <span className="rc-cat" style={{ '--c': cat.color } as React.CSSProperties}>
             <CategoryIcon id={r.category} size={12} /> {cat.label}
           </span>
+          {r.photos.length > 1 && (
+            <span className="rc-count" aria-label={`${r.photos.length} fotos`}>
+              <IconImage size={13} /> {r.photos.length}
+            </span>
+          )}
+        </div>
+        <div className="rc-info">
           <strong className="rc-title">{r.title}</strong>
           <small className="rc-addr">
             <IconPin size={13} />
@@ -83,7 +87,7 @@ export function RequestCard({ r }: { r: Request }) {
             </span>
           </small>
           <small className="rc-dist">
-            <IconNav size={11} /> {km.toFixed(1).replace('.', ',')} km do centro
+            <IconNav size={11} /> {km.toFixed(1).replace('.', ',')} km do centro · {r.id}
           </small>
         </div>
       </Link>
@@ -144,9 +148,11 @@ export default function History() {
         {groups.map((g) => (
           <section key={g.day}>
             <h2 className="day-header">{g.day}</h2>
-            {g.items.map((r) => (
-              <RequestCard key={r.id} r={r} />
-            ))}
+            <div className="rc-grid">
+              {g.items.map((r) => (
+                <RequestCard key={r.id} r={r} />
+              ))}
+            </div>
           </section>
         ))}
       </div>
